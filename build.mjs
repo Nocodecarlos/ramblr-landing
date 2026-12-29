@@ -89,7 +89,7 @@ const FAQ = [
   ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and shows you how to swipe back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
   ['When can I get it?', 'I’m testing it now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
   ['What will it cost?', 'I haven’t set a price yet. It’ll be right here as soon as I do.'],
-  ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days.'],
+  ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days. <a href="privacy.html">The privacy policy</a> has the details.'],
   ['Does it train on my voice?', 'Not the way it sounds. The speech engine is Apple’s, and I can’t change how it hears you. What Ramblr builds is a list of your words: the ones it missed when you read out loud, some tricky ones I picked, and the ones you teach it. When you teach it a word out loud, it also keeps what it heard. Then it uses that list on every message, to listen for your words and to fix the ones that still come out wrong.</p><p>You can check it yourself. Say a message with a name it gets wrong. Teach it that name, then say the same message again. It won’t catch everything, but that’s an easy way to see how much it helps you.'],
   ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
   ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
@@ -124,7 +124,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
 ${btn('Coming soon', up + 'contact.html?about=launch', true)}
 <details class="menu"><summary class="icon-btn" aria-label="Menu">${I.menu}</summary><div>${links}</div></details></header>
 <main id="main">${body}</main>
-<footer><div><span>Ramblr is made by the same person as <a href="https://try-pause.com/?utm_source=ramblr&amp;utm_medium=footer">Pause</a>.</span><a href="${up}blog/">Blog</a><a href="${up}contact.html">Contact</a></div></footer>
+<footer><div><span>Ramblr is made by the same person as <a href="https://try-pause.com/?utm_source=ramblr&amp;utm_medium=footer">Pause</a>.</span><a href="${up}blog/">Blog</a><a href="${up}contact.html">Contact</a><a href="${up}privacy.html">Privacy</a></div></footer>
 </body></html>`);
 }
 
@@ -154,6 +154,53 @@ page({
   path: 'contact.html', title: 'Contact Ramblr', here: 'contact', desc: 'Ask about Ramblr, share feedback, or leave your email to hear when it’s out.',
   body: `<section class="page"><h1>Say hi. Rambling is fine.</h1><p class="lead">Questions, feedback, or your email so I can tell you when Ramblr is out. It all comes to me.</p><div class="form"><iframe id="form" title="Contact form" src="${FORM}Ramblr%3A%20"></iframe></div></section>`,
 });
+// Every line was checked against the app and the server. If what leaves the phone changes, this and the app's privacy screen change too.
+page({
+  path: 'privacy.html', title: 'Privacy policy | Ramblr', here: 'privacy', desc: 'What Ramblr sends, what stays on your phone, who handles your text, and how to delete it.',
+  body: `<article class="page article"><h1>Privacy policy</h1><time datetime="2026-12-29">Last updated December 29, 2026</time>
+<p>Your voice stays on your phone. The text of what you say goes to an AI to be shortened, only after you agree. I don’t keep it. There are no accounts, no ads and no tracking, and I don’t sell anything about you.</p>
+<p>Ramblr is made by one person. When this page says “I”, that’s me. It covers the Ramblr app, its keyboard and this website.</p>
+<h2>What stays on your phone</h2>
+<ul><li><strong>Your voice.</strong> Your phone turns it into text using Apple’s speech recognition, on the phone. Ramblr never saves or sends the audio, and that includes voice training.</li>
+<li><strong>Your history.</strong> What you said and the short version, up to 500 messages.</li>
+<li><strong>Your settings,</strong> an estimate of what the AI costs, and a troubleshooting log that doesn’t include your words.</li>
+<li><strong>What you type.</strong> The keyboard doesn’t save or send the letters you type.</li></ul>
+<p>If you back up your phone, the backup can include your Ramblr history and dictionary.</p>
+<h2>What leaves your phone</h2>
+<p>When you finish a message, Ramblr sends this to its server:</p>
+<ul><li><strong>The text of what you said.</strong> Whatever you say is in there, including names, numbers and anything about other people.</li>
+<li><strong>Your personal dictionary,</strong> so names come out right. That’s the words, how Ramblr heard them, and any note you added, like “my manager at work”.</li>
+<li><strong>A random ID</strong> that Ramblr makes up for your phone. It has no name, email or phone number attached.</li></ul>
+<p>Like any app that uses the internet, your IP address is part of the connection. Ramblr’s server doesn’t save it.</p>
+<p>Ramblr uses the text and dictionary for one thing: writing the short version and sending it back to you.</p>
+<h2>Who handles it</h2>
+<ul><li><strong>Anthropic</strong> makes Claude, the AI that shortens your text. It gets the text and your dictionary, but not the random ID. Its terms say it doesn’t train its models on this. It normally deletes the text within 30 days. It can keep it longer if the law requires it, or for up to 2 years if its safety systems flag it, and it can keep the safety scores for up to 7 years. <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">Anthropic explains it here.</a></li>
+<li><strong>Cloudflare</strong> runs Ramblr’s server, so your text passes through it. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy.</a></li></ul>
+<p>I only use companies that commit to protecting your data at least as well as this page describes. They may handle it outside your country, including in the United States.</p>
+<h2>What I keep</h2>
+<p>The random ID and how many messages it shortened each day. I use it to limit how much one phone can use, so the server keeps working for everyone. I don’t save your text or your dictionary, and I don’t log them.</p>
+<p>Those counts have no set end date for now. You can ask me to delete yours.</p>
+<h2>Permissions</h2>
+<ul><li><strong>Microphone.</strong> Ramblr listens after you tap Speak. After a message from the keyboard the mic stays ready but muted, 30 minutes unless you change it, so the next one starts faster. You can turn that off in Settings.</li>
+<li><strong>Allow Full Access.</strong> iPhones don’t let keyboards use the microphone, so the keyboard needs this to ask the Ramblr app to listen and to get the short version back. You can type without it.</li>
+<li><strong>Calls.</strong> Ramblr can tell that a call is using the microphone, so it can let you know. It doesn’t see who it’s with.</li></ul>
+<h2>Your choices</h2>
+<ul><li><strong>Stop sending text.</strong> In Ramblr, go to Settings, Privacy, and turn off “Shorten my text with Claude”. Nothing goes out unless you agree again.</li>
+<li><strong>Delete what’s on your phone.</strong> Clear your history in Settings, remove words from your dictionary, or delete the app.</li>
+<li><strong>Delete your message counts.</strong> Copy your Ramblr ID from Settings, Privacy, and <a href="contact.html">send it to me</a>. Without it I can’t tell which counts are yours.</li>
+<li><strong>Ask me anything else.</strong> Depending on where you live, you may have the right to see, correct or delete your data. The same form works for that.</li></ul>
+<p>I can’t get back or delete text that Anthropic already has, since nothing I keep connects it to you. It goes away on the schedule above.</p>
+<h2>This website</h2>
+<p>There’s no analytics here. GitHub hosts the site and may log your IP address for security. The contact form is a Google Form, so Google handles what you write there and I receive it. I use it to answer you, and I’ll delete it if you ask. If you switch between light and dark, your browser remembers that on your device.</p>
+<h2>What Apple shares</h2>
+<p>If you chose to share analytics with app developers in your iPhone’s settings, Apple may send me crash reports and usage numbers. I don’t get your name with them.</p>
+<h2>Children</h2>
+<p>Ramblr isn’t made for children under 13, and I don’t knowingly collect anything from them.</p>
+<h2>Changes</h2>
+<p>If this policy changes, I’ll update this page and the date at the top. If Ramblr starts sending something new, the app will ask you first.</p>
+<h2>Contact</h2>
+<p>Questions about any of this? <a href="contact.html">Write me here.</a></p></article>`,
+});
 page({
   path: 'blog/index.html', up: '../', here: 'blog', title: 'Blog: dictation and shorter messages | Ramblr', desc: 'Short, practical posts about dictation, accents, and saying things in fewer words.',
   body: `<section class="page wide"><h1>Fewer words, better messages.</h1><p class="lead">Practical notes on dictation, accents and getting to the point.</p><div class="posts">${posts.map(p => card(p, '../')).join('')}</div></section>`,
@@ -164,7 +211,7 @@ for (const p of posts) page({
   body: `<article class="page article"><a class="back" href="./">All posts</a><h1>${p.title}</h1><time datetime="${p.date}">${day(p.date)} · ${p.read}</time>${p.body}<div class="after"><p>Ramblr is coming soon to iPhone. Want to know when?</p>${btn('Tell me when it’s out', '../contact.html?about=launch')}</div></article>`,
 });
 page({ path: '404.html', title: 'Page not found | Ramblr', desc: 'This page isn’t here.', up: '/ramblr-landing/', body: `<section class="page"><h1>I lost my train of thought.</h1><p class="lead">This page isn’t here. <a href="/ramblr-landing/">Back to the start</a></p></section>` });
-out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'contact.html', 'blog/', ...posts.map(p => 'blog/' + p.file)].map(u => `<url><loc>${SITE}/${u}</loc></url>`).join('')}</urlset>`);
+out('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'contact.html', 'privacy.html', 'blog/', ...posts.map(p => 'blog/' + p.file)].map(u => `<url><loc>${SITE}/${u}</loc></url>`).join('')}</urlset>`);
 out('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 out('.nojekyll', '');
 console.log('built', posts.length, 'post(s)');
