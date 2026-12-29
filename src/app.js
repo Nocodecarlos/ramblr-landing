@@ -19,7 +19,7 @@ $$('.menu a').forEach(a => a.addEventListener('click', () => a.closest('details'
 // ---- Shared drawing
 function random(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function fit(c, w, h) {
-  const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(h * d);
+  const d = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * d), H = Math.round(h * d);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return x;
 }
@@ -55,17 +55,28 @@ function push(o, reach, hole, loose) {
 
 // ---- The corner dust (PixelDust.swift)
 class Corner {
-  constructor(c, count, size) {
-    this.c = c; this.size = size; const r = random(0xD057);
+  constructor(c, count, size, flow = false) {   // flow: the site's corner streams; the one inside the phone creeps, like the app
+    this.c = c; this.size = size; this.flow = flow; const r = random(0xD057);
     this.d = Array.from({ length: count }, () => { const a = r(), lobes = .78 + .13 * Math.sin(a * 9 + 1) + .09 * Math.sin(a * 23), an = Math.PI / 2 * (1 + a);
-      return { cx: Math.cos(an), cy: Math.sin(an), s: r(), st: lobes * (.8 + .4 * r()), sp: .7 + .6 * r(), ph: r() * 6.283, z: .55 + .65 * r() * r(), l: .4 + .6 * r() }; });
+      return { an, cx: Math.cos(an), cy: Math.sin(an), s: r(), st: lobes * (.8 + .4 * r()), sp: .7 + .6 * r(), ph: r() * 6.283, z: .55 + .65 * r() * r(), l: .4 + .6 * r() }; });
   }
   draw(t, touch) {
     const [w, h, reach, inset, dot] = this.size(), x = fit(this.c, w, h), open = touch?.awake ? touch.g : null, buckets = Array.from({ length: 60 }, () => []);
     this.d.forEach((d, n) => {
-      const p = (d.s + t / 300 * d.sp) % 1, far = inset + Math.pow(p, 2.1) * reach * d.st;
-      P.x = w + d.cx * far + Math.sin(t * .21 * d.sp + d.ph) * 3 * p; P.y = d.cy * far + Math.cos(t * .17 * d.sp + d.ph * 1.7) * 3 * p;
-      P.l = d.l * Math.min(p * 12, 1) * Math.pow(1 - p, 1.15);
+      const p = (d.s + t / (this.flow ? 75 : 300) * d.sp) % 1; let far = inset + Math.pow(p, this.flow ? 1.6 : 2.1) * reach * d.st, band = 1;
+      if (this.flow) {
+        // Neighbors bend together, so the dust reads as currents. The source sits past the corner, off the page.
+        const u = far / reach, bend = Math.min(u * 3, 1);
+        const an = d.an + bend * (.17 * Math.sin(u * 5.2 - t * .32 + d.an * 1.5) + .08 * Math.sin(u * 11 - t * .5 - d.an * 3));
+        far *= 1 + .05 * bend * Math.sin(d.an * 5 + t * .37);
+        const s = .5 + .5 * Math.sin(d.an * 9 + 1.9 * Math.sin(u * 4.5 - t * .28) - t * .14);
+        band = .24 + 1.15 * s * s;
+        P.x = w + 28 + Math.cos(an) * far; P.y = Math.sin(an) * far - 28;
+      } else {
+        P.x = w + d.cx * far + Math.sin(t * .21 * d.sp + d.ph) * 3 * p; P.y = d.cy * far + Math.cos(t * .17 * d.sp + d.ph * 1.7) * 3 * p;
+      }
+      if (P.x > w || P.y < -2) return;
+      P.l = Math.min(d.l * band, 1) * Math.min(p * 12, 1) * Math.pow(1 - p, this.flow ? .8 : 1.15);
       if (P.l <= .02) return;
       if (open) push(open[n % 7], 128, 52, d.l);
       buckets[Math.floor(clamp(1 - far / (reach * .575), 0, .999) * 10) * 6 + Math.min(Math.floor(P.l * 6), 5)].push(P.x, P.y, d.z * dot);
@@ -170,7 +181,7 @@ if (pen) new IntersectionObserver(es => { for (const e of es) { if (e.isIntersec
 
 // ---- Pointer on the corner dust. It only watches, so nothing gets in the way of scrolling.
 const dust = $('#dust'), far = () => clamp(innerWidth * .56, 330, 820), touch = new Touch();
-const corner = new Corner(dust, innerWidth > 900 ? 11000 : 6000, () => { const r = far(); return [Math.min(innerWidth, r * 1.15), r * 1.15, r, 6, innerWidth > 900 ? 1.25 : 1]; });
+const corner = new Corner(dust, innerWidth > 900 ? 26000 : 11000, () => { const r = far(); return [Math.min(innerWidth, r * 1.15), r * 1.15, r, 6, innerWidth > 900 ? 1.75 : 1.45]; }, true);
 const near = (x, y) => { const c = dust.getBoundingClientRect(); if (Math.hypot(innerWidth - x, y) < far() * .8) touch.at(x - c.left, y); else touch.off(); };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') near(e.clientX, e.clientY); }, { passive: true });
 document.addEventListener('pointerleave', () => touch.off());
@@ -180,18 +191,21 @@ const inner = $('[data-corner]'), small = inner && new Corner(inner, 3400, () =>
 const faces = $$('[data-face]').map(c => new Face(c)), shown = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
 
 // ---- One clock for everything
-let odd = 0;
+let odd = 0, last = 0, clock = 40, gust = 0, lastY = scrollY;
 function frame(ms) {
   const now = ms / 1000, still = calm.matches; if (still) return;
   odd ^= 1;
-  if (touch.awake || odd) { if (touch.awake) touch.step(now); corner.draw(now, touch); }
+  const dt = Math.min(now - (last || now), .1); last = now;
+  gust += (Math.min(Math.abs(scrollY - lastY) / Math.max(dt, .008) / 500, 5) - gust) * (1 - Math.exp(-dt * 4)); lastY = scrollY;
+  clock += dt * (1 + gust);   // scrolling stirs it, then it settles
+  if (touch.awake) touch.step(now); corner.draw(clock, touch);
   for (const f of faces) if ((odd || f.t.awake) && shown(f.c)) f.draw(now, now);
   for (const c of chapters) if (c.seen) { c.start ||= now; play[c.id](c.el, now - c.start); if (c.id === 'learn' && odd) small.draw(now); }
   if (pen && penSeen && now - (penStart ||= now) < 3.2) write(now - penStart); else if (pen && !penSeen) write(0);
   requestAnimationFrame(frame);
 }
 function still() {   // draw everything once: reduced motion, theme changes, resizes
-  corner.draw(0); for (const f of faces) f.draw(0, 0); if (small) small.draw(0);
+  corner.draw(clock); for (const f of faces) f.draw(0, 0); if (small) small.draw(0);
   if (!calm.matches) return;
   for (const c of chapters) play[c.id](c.el, finished[c.id]); if (pen) write(9);
 }
