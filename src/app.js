@@ -141,7 +141,7 @@ function wave(c, t, voice) {
   x.globalAlpha = 1;
 }
 
-// ---- The way back, made of the wave's dots: an arrow, then the open apps, then yours (SwipeUpHint.swift)
+// ---- The way back, made of the wave's dots: bars of sound that squeeze into an arrow, then the open apps, then yours (SwipeUpHint.swift)
 const swipe = (() => {
   const r = random(0x5317), W = 62, H = 106, R = 11, dots = [], ease = (t, a, b) => { const p = clamp((t - a) / (b - a)); return p * p * (3 - 2 * p); };
   const inside = (x, y, w, h, q) => { const dx = Math.max(Math.abs(x) - (w - q), 0), dy = Math.max(Math.abs(y) - (h - q), 0); return dx * dx + dy * dy <= q * q; };
@@ -151,20 +151,25 @@ const swipe = (() => {
     if (d < 2 * sy) return [d < sy ? -W / 2 : W / 2, R + d % sy]; d -= 2 * sy;
     const a = d / (4 * arc) * 6.283, c = Math.cos(a), s = Math.sin(a); return [(c < 0 ? -1 : 1) * sx / 2 + c * R, H / 2 + (s < 0 ? -1 : 1) * sy / 2 + s * R];
   };
+  const bars = [20, 36, 48, 64, 44, 30, 16], tall = bars.reduce((a, b) => a + b);
   for (let page = 0; page < 3; page++) {
-    const add = (x, y, l) => dots.push({ page, x, y, head: r() < .42 ? (r() < .5 ? -1 : 1) : 0, side: (r() + r() + r() - 1.5) / 1.5 * 7, a: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l });
+    const add = (x, y, l) => {
+      // Its bar: taller bars hold more dots. The side bars become the arrow's head, the middle its shaft.
+      let n = r() * tall, b = 0; while (b < 6 && n >= bars[b]) n -= bars[b++];
+      const off = b - 3, head = Math.abs(off) > 1 || (off && r() < .5) ? Math.sign(off) : 0;
+      dots.push({ page, x, y, off, head, out: (Math.abs(off) - r()) / 3, keep: r(), side: (r() + r() + r() - 1.5) / 1.5 * 7, a: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l }); };
     for (let i = 0; i < 520; i++) { const [x, y] = rim(); add(x + (r() - .5) * 1.6, y + (r() - .5) * 1.6, .5 + .45 * r()); }
     for (let i = 0; i < 360; i++) { const x = (r() - .5) * W, y = r() * H; if (inside(x, y - H / 2, W / 2, H / 2, R)) add(x, y, .12 + .3 * r() * r()); }
     [34, 25, 30].forEach((n, row) => { for (let i = 0; i < n * 3; i++) add(-17 + r() * n, H - 18 - row * 11 - r() * 3.6, .45 + .4 * r()); });
   }
   const sparks = Array.from({ length: 260 }, () => ({ s: r() - .5, o: r(), up: 26 + 60 * r() * r(), ph: r() * 6.283, z: .6 + .7 * r(), l: .35 + .65 * r(), laps: 3 + Math.floor(r() * 3) }));
-  const steps = [[0, 2.8], [2.8, 4.9], [4.9, 7.2]], length = 7.2;
+  const steps = [[0, 3.4], [3.4, 5.5], [5.5, 7.8]], length = 7.8;
   return { length, draw(el, t) {
     $$('.steps b', el).forEach((b, i) => b.style.opacity = ease(t, steps[i][0], steps[i][0] + .3) * (1 - ease(t, steps[i][1] - .3, steps[i][1])));
     const c = $('[data-swipe]', el), w = c.clientWidth, h = c.clientHeight; if (!w) return;
     const u = w / 393, x2 = fit(c, w, h), floor = h / u, mid = 196.5, barTop = floor - 15, ground = floor - 58, bar = 134, buckets = Array.from({ length: 40 }, () => []);
     const put = (x, y, z, l) => { if (l > .03) buckets[Math.floor(clamp((x - mid) / 190 + .5, 0, .999) * 8) * 5 + Math.min(Math.floor(l * 5), 4)].push(x * u, y * u, Math.max(z * u, .6)); };
-    const rise = ease(t, .1, 1.3), slide = ease(t, 3.6, 4.7), pick = ease(t, 5, 5.4), leave = ease(t, 6, 6.9), trail = 30 * Math.sin(slide * Math.PI);
+    const slide = ease(t, 4.2, 5.3), pick = ease(t, 5.6, 6), leave = ease(t, 6.6, 7.5), trail = 30 * Math.sin(slide * Math.PI);
     for (const s of sparks) { const p = (t / length * s.laps + s.o) % 1; put(mid + s.s * bar * (1 - .35 * p) + Math.sin(p * 5 + s.ph) * 4 * p, barTop - s.up * p, s.z, s.l * Math.min(p * 8, 1) * (1 - p) * (1 - p)); }
     const pages = [0, 1, 2].map(i => {
       const back = i - slide; let x = back >= 0 ? -46 * back : -84 * back, k = 1 - .09 * Math.max(back, 0), y = ground - .5 * H * (1 - k), l = back >= 0 ? 1 - .36 * Math.min(back, 2) : 1 + .45 * back;
@@ -172,13 +177,16 @@ const swipe = (() => {
       return { x: mid + x, y, k, l: l * (1 - leave) };
     });
     const covered = (page, x, y) => { for (let i = 0; i < page; i++) { const q = pages[i]; if (inside(x - q.x, y - (q.y - H / 2 * q.k), W / 2 * q.k, H / 2 * q.k, R * q.k)) return true; } return false; };
-    const foot = barTop - 14, tip = foot - 22 - 112 * rise + Math.sin(t * 2.4) * 1.5 * rise;
+    // The bars grow and move like a voice, squeeze together, and their tops pinch into a short arrow that lifts off.
+    const foot = barTop - 10, narrow = ease(t, 1.3, 1.85), pinch = ease(t, 1.45, 2.1), lift = 26 * ease(t, 2.15, 2.8);
+    const high = bars.map((b, i) => { const g = ease(t, .1 + Math.abs(i - 3) * .07, .75 + Math.abs(i - 3) * .07); return b * g * (1 + .16 * Math.sin(t * 7 + i * 1.9)); });
     for (const d of dots) {
-      const p = clamp((t - 2.1 - d.go) / .9), e = p * p * (3 - 2 * p); let x = 0, y = 0, l = 0;
+      const p = clamp((t - 2.7 - d.go) / .9), e = p * p * (3 - 2 * p); let x = 0, y = 0, l = 0;
       if (p < 1) {
-        if (!d.head) { const v = (d.a + t * .45) % 1; x = mid + d.side * (1 + 2.5 * (1 - rise)) * (1.25 - .25 * v) + Math.sin(v * 7 + t * 2 + d.ph * .2) * 1.2; y = foot + (tip + 4 - foot) * v; l = .85 * Math.min(v * 2.2, 1) * Math.min((1 - v) * 12, 1); }
-        else { const far = d.a * 34, s = Math.SQRT1_2; x = mid + d.head * (far * s + d.side * .8 * s) * (1 + .4 * (1 - rise)); y = tip + far * s - d.side * .8 * s; l = .85; }
-        l *= (.55 + .45 * d.l) * ease(t, .1, .7);
+        const v = (d.a + t * .3) % 1, q = Math.SQRT1_2, far = d.out * 20, end = Math.min(v * 6, 1) * Math.min((1 - v) * 8, 1);
+        const ax = d.head ? d.head * (far + d.side * .42) * q : d.side * .5, ay = d.head ? 46 - (far - d.side * .42) * q : 44 * v;
+        x = mid + (d.off * 14 + d.side * .55) * (1 - narrow) + ax * narrow; y = foot - v * high[d.off + 3] * (1 - pinch) - ay * pinch - lift;
+        l = .8 * (.5 + .5 * d.l) * ease(t, .1, .5) * clamp((.62 - .3 * pinch - d.keep) / .08) * (d.head ? end + (1 - end) * pinch : end);
       }
       if (p > 0) {
         const q = pages[d.page], sway = Math.sin(p * Math.PI);
@@ -209,7 +217,7 @@ function listen(el, words, t, name) {   // t counts from the tap
   const now = words.at(-1).at, voice = u => u > .4 && u < now + .2 ? clamp(.5 + .32 * Math.sin(u * 13) + .22 * Math.sin(u * 23)) : 0;
   wave($('[data-wave]', el), t, voice);
 }
-const BACK = 5.4;   // the visit to Ramblr's own screen, a bit faster than in the app
+const BACK = 5.9;   // the visit to Ramblr's own screen, a bit faster than in the app
 function whole(el, t, words, name, loop, visit = 0) {   // tap, talk, shorten, land
   const end = words.at(-1).at + .7; if (loop) t %= HOP + visit + end + 1.3 + 5;
   if (visit) {
