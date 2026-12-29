@@ -141,7 +141,7 @@ function wave(c, t, voice) {
   x.globalAlpha = 1;
 }
 
-// ---- The way back, made of the wave's dots: bars of sound that squeeze into an arrow, then the open apps, then yours (SwipeUpHint.swift)
+// ---- The way back, made of the wave's dots: a bell curve that narrows into a tiny arrow, then the open apps, then yours (SwipeUpHint.swift)
 const swipe = (() => {
   const r = random(0x5317), W = 62, H = 106, R = 11, dots = [], ease = (t, a, b) => { const p = clamp((t - a) / (b - a)); return p * p * (3 - 2 * p); };
   const inside = (x, y, w, h, q) => { const dx = Math.max(Math.abs(x) - (w - q), 0), dy = Math.max(Math.abs(y) - (h - q), 0); return dx * dx + dy * dy <= q * q; };
@@ -151,13 +151,9 @@ const swipe = (() => {
     if (d < 2 * sy) return [d < sy ? -W / 2 : W / 2, R + d % sy]; d -= 2 * sy;
     const a = d / (4 * arc) * 6.283, c = Math.cos(a), s = Math.sin(a); return [(c < 0 ? -1 : 1) * sx / 2 + c * R, H / 2 + (s < 0 ? -1 : 1) * sy / 2 + s * R];
   };
-  const bars = [20, 36, 48, 64, 44, 30, 16], tall = bars.reduce((a, b) => a + b);
   for (let page = 0; page < 3; page++) {
-    const add = (x, y, l) => {
-      // Its bar: taller bars hold more dots. The side bars become the arrow's head, the middle its shaft.
-      let n = r() * tall, b = 0; while (b < 6 && n >= bars[b]) n -= bars[b++];
-      const off = b - 3, head = Math.abs(off) > 1 || (off && r() < .5) ? Math.sign(off) : 0;
-      dots.push({ page, x, y, off, head, out: (Math.abs(off) - r()) / 3, keep: r(), side: (r() + r() + r() - 1.5) / 1.5 * 7, a: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l }); };
+    // Each dot has a place under the bell curve. The top of the mountain becomes the arrow's head, the rest its stem.
+    const add = (x, y, l) => { const side = (r() + r() + r() - 1.5) / 1.5 * 7, a = r(); dots.push({ page, x, y, side, g: side / 2.33, a, head: a > .5 ? Math.sign(side) : 0, out: (1 - a) * 2, keep: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l }); };
     for (let i = 0; i < 520; i++) { const [x, y] = rim(); add(x + (r() - .5) * 1.6, y + (r() - .5) * 1.6, .5 + .45 * r()); }
     for (let i = 0; i < 360; i++) { const x = (r() - .5) * W, y = r() * H; if (inside(x, y - H / 2, W / 2, H / 2, R)) add(x, y, .12 + .3 * r() * r()); }
     [34, 25, 30].forEach((n, row) => { for (let i = 0; i < n * 3; i++) add(-17 + r() * n, H - 18 - row * 11 - r() * 3.6, .45 + .4 * r()); });
@@ -177,16 +173,16 @@ const swipe = (() => {
       return { x: mid + x, y, k, l: l * (1 - leave) };
     });
     const covered = (page, x, y) => { for (let i = 0; i < page; i++) { const q = pages[i]; if (inside(x - q.x, y - (q.y - H / 2 * q.k), W / 2 * q.k, H / 2 * q.k, R * q.k)) return true; } return false; };
-    // The bars grow and move like a voice, squeeze together, and their tops pinch into a short arrow that lifts off.
-    const foot = barTop - 10, narrow = ease(t, 1.3, 1.85), pinch = ease(t, 1.45, 2.1), lift = 26 * ease(t, 2.15, 2.8);
-    const high = bars.map((b, i) => { const g = ease(t, .1 + Math.abs(i - 3) * .07, .75 + Math.abs(i - 3) * .07); return b * g * (1 + .16 * Math.sin(t * 7 + i * 1.9)); });
+    // A bell curve rises like a little mountain, narrows to a peak, and the peak becomes a tiny arrow that swipes up.
+    const foot = barTop - 8, narrow = ease(t, 1.05, 1.95), pinch = ease(t, 1.55, 2.15), lift = 44 * ease(t, 2.15, 2.85);
+    const wide = 32 * (1 - narrow) + 3 * narrow, high = 52 * ease(t, .1, 1) * (1 + .04 * Math.sin(t * 5)) * (1 - .25 * narrow);
     for (const d of dots) {
       const p = clamp((t - 2.7 - d.go) / .9), e = p * p * (3 - 2 * p); let x = 0, y = 0, l = 0;
       if (p < 1) {
-        const v = (d.a + t * .3) % 1, q = Math.SQRT1_2, far = d.out * 20, end = Math.min(v * 6, 1) * Math.min((1 - v) * 8, 1);
-        const ax = d.head ? d.head * (far + d.side * .42) * q : d.side * .5, ay = d.head ? 46 - (far - d.side * .42) * q : 44 * v;
-        x = mid + (d.off * 14 + d.side * .55) * (1 - narrow) + ax * narrow; y = foot - v * high[d.off + 3] * (1 - pinch) - ay * pinch - lift;
-        l = .8 * (.5 + .5 * d.l) * ease(t, .1, .5) * clamp((.62 - .3 * pinch - d.keep) / .08) * (d.head ? end + (1 - end) * pinch : end);
+        const q = Math.SQRT1_2, far = d.out * 11, thin = d.side * .28;
+        const ax = d.head ? d.head * (far + thin) * q : d.side * .3, ay = d.head ? 28 - (far - thin) * q : 54 * d.a;
+        x = mid + (d.g * wide + Math.sin(t * 2 + d.ph) * .8) * (1 - pinch) + ax * pinch; y = foot - d.a * high * Math.exp(-d.g * d.g / 2) * (1 - pinch) - ay * pinch - lift;
+        l = (.3 + .5 * d.a * d.a + .15 * pinch) * (.5 + .5 * d.l) * ease(t, .1, .5) * clamp((.85 - .66 * pinch - d.keep) / .08);
       }
       if (p > 0) {
         const q = pages[d.page], sway = Math.sin(p * Math.PI);
@@ -201,12 +197,14 @@ const swipe = (() => {
 
 // ---- What each scene says
 const EN = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
-const DAVE = $('.wall .me')?.textContent || EN;   // the long one, straight from the page
+const DAVE = $('.pair p')?.textContent || EN;   // straight from the page
 const ES = 'O sea, este, el jueves, pues, como a las diez yo llamo a Mónica, eh, por lo del presupuesto, ¿no?';
 const spoken = s => { let at = .5; return s.split(' ').map(w => { const o = { w, at }; at += .15 + (/[,?]$/.test(w) ? .16 : 0); return o; }); };
 // A minute of talking, sped up once you've seen how it works. The clock keeps the true time.
 const fast = s => { let at = .5; return s.split(' ').map((w, i) => { const o = { w, at, clock: i * .4 }; at += Math.max(.16 - i * .006, .035); return o; }); };
-const talk = { en: spoken(EN), es: spoken(ES), dave: fast(DAVE) }, HOP = 1.6;   // seconds before Speak is tapped
+const talk = { en: spoken(EN), es: spoken(ES), dave: fast(DAVE), apple: spoken($('.apple .me')?.textContent || EN) }, HOP = 1.6;   // seconds before Speak is tapped
+const APPLE_END = talk.apple.at(-1).at + 1.7;
+const reads = [1, 1.25, 1.6, 2.2, 2.4, 3.1, 3.7, 4.3, 4.9, 5.5], READ_END = 6.3;   // when each word of the training line is heard
 const set = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 function state(el, s, tap) { if (el.dataset.s !== s) el.dataset.s = s; el.classList.toggle('tall', s === 'hear'); el.classList.toggle('tap', !!tap); }
 function field(el, on) { const c = $('.compose', el), f = $('[data-field]', el); f.dataset.full ??= f.textContent || ''; set(f, on ? f.dataset.full : ''); c.classList.toggle('full', on); }
@@ -233,13 +231,22 @@ function whole(el, t, words, name, loop, visit = 0) {   // tap, talk, shorten, l
 const play = {
   hero: (el, t) => whole(el, t, talk.dave, 'English', true),
   es: (el, t) => whole(el, t, talk.es, 'Español', true),
-  problem: (el, t) => $('.pop', el).classList.toggle('in', t > 1.4),
+  problem: (el, t) => {   // the iPhone's own dictation: every word lands in the message, then Dave asks
+    t %= APPLE_END + 6; const on = t > 1 && t < APPLE_END, sent = t > APPLE_END + .8, f = $('[data-field]', el), [me, reply] = $$('.pop', el);
+    el.classList.toggle('on-air', on); set(f, sent ? '' : talk.apple.filter(w => w.at <= t - 1).map(w => w.w).join(' '));
+    $('.compose', el).classList.toggle('full', !!f.textContent); me.classList.toggle('in', sent); reply.classList.toggle('in', t > APPLE_END + 2.2);
+  },
   how: (el, t) => whole(el, t, talk.en, 'English', true, BACK),
-  learn: (el, t) => $$('.chips span', el).forEach((c, i) => c.classList.toggle('in', t > .4 + i * .35)),
+  learn: (el, t) => {   // each word fills letter by letter from the moment it's heard
+    t %= READ_END + 3; const done = t > READ_END;
+    $$('.line span', el).forEach((w, i) => w.style.setProperty('--p', clamp((t - reads[i]) / (w.textContent.length * .06)) * 100 + '%'));
+    set($('[data-said]', el), done ? 'Got it' : 'Listening…');
+    wave($('.ear', el), t, u => Math.min(reads.reduce((v, r) => v + .7 * Math.exp(-(((u - r + .05) / .15) ** 2)), 0), .9));
+  },
 };
 // Reduced motion: every scene shows its finished state.
 const end = w => HOP + w.at(-1).at + 5;
-const finished = { hero: end(talk.dave), how: end(talk.en) + BACK, es: end(talk.es), problem: 9, learn: 9 };
+const finished = { hero: end(talk.dave), how: end(talk.en) + BACK, es: end(talk.es), problem: APPLE_END + 5, learn: READ_END + 1 };
 
 // ---- One shared phone on desktop, one per chapter on a phone
 const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), solo: ch.classList.contains('solo'), seen: false, start: 0 }));
@@ -274,7 +281,6 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') near(e.cli
 document.addEventListener('pointerleave', () => touch.off());
 for (const e of ['touchstart', 'touchmove']) addEventListener(e, v => near(v.touches[0].clientX, v.touches[0].clientY), { passive: true });
 for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => touch.off());
-const inner = $('[data-corner]'), small = inner && new Corner(inner, 3400, () => { const u = inner.clientWidth / 393; return [inner.clientWidth, inner.clientHeight, 400 * u, 14 * u, 1]; });
 const faces = $$('[data-face]').map(c => new Face(c)), shown = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
 
 // ---- What rolls through the dust: every line of text, the buttons and the phones. Only while it moves.
@@ -312,12 +318,12 @@ function frame(ms) {
   clock += dt * (1 + gust);   // scrolling stirs it, then it settles
   if (touch.awake) touch.step(now); corner.draw(clock, touch, things, dt);
   for (const f of faces) if ((odd || f.t.awake) && shown(f.c)) f.draw(now, now);
-  for (const c of chapters) if (c.seen) { c.start ||= now; play[c.id](c.el, now - c.start); if (c.id === 'learn' && odd) small.draw(now); }
+  for (const c of chapters) if (c.seen) { c.start ||= now; play[c.id](c.el, now - c.start); }
   if (pen && penSeen && now - (penStart ||= now) < 3.2) write(now - penStart); else if (pen && !penSeen) write(0);
   requestAnimationFrame(frame);
 }
 function still() {   // draw everything once: reduced motion, theme changes, resizes
-  corner.draw(clock); for (const f of faces) f.draw(0, 0); if (small) small.draw(0);
+  corner.draw(clock); for (const f of faces) f.draw(0, 0);
   if (!calm.matches) return;
   for (const c of chapters) play[c.id](c.el, finished[c.id]); if (pen) write(9);
 }
