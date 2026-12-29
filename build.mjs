@@ -57,7 +57,7 @@ const plain = SAID.replace(/[[\]]/g, ''), kept = SAID.replace(/\[/g, '<mark>').r
 const dave = '<p class="bub">Hey! How’s that pipe holding up?</p>';
 const ask = '<p class="bub">Still good for the call Wednesday?</p>';
 const home = `<div class="scene home" data-scene="learn">${status}<canvas data-corner></canvas><div class="mk">${mark()}</div><div class="cards">
-<div class="hc"><h4>Personal dictionary <span>See all 12</span></h4>Say a name or word once, then fix how it’s spelled. Ramblr gets it right from then on.<div class="say">${I.mic}Say a name or word</div><div class="chips"><span>Canino</span><span>Wednesday</span><span>Mónica</span><span>salmon</span><span>mountain</span></div></div>
+<div class="hc"><h4>Personal dictionary <span>See all 12</span></h4>Say a name or word once, then fix how it’s spelled. Ramblr remembers it.<div class="say">${I.mic}Say a name or word</div><div class="chips"><span>Canino</span><span>Wednesday</span><span>Mónica</span><span>salmon</span><span>mountain</span></div></div>
 <div class="hc"><h4>History <span>See all 8</span></h4>Can we move the call to Thursday?</div><div class="hc"><h4>Your voice <span>Retrain</span></h4>Trained Dec 22.</div></div>
 <div class="tabs"><b>${I.home}Home</b><span>${I.gear}Settings</span></div></div>`;
 const scenes = {
@@ -79,12 +79,13 @@ const FAQ = [
   ['When can I get it?', 'I’m testing it now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
   ['What will it cost?', 'I haven’t set a price yet. It’ll be right here as soon as I do.'],
   ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days.'],
+  ['Does it train on my voice?', 'Not the way it sounds. The speech engine is Apple’s, and I can’t change how it hears you. What Ramblr builds is a list of your words: the ones it missed when you read out loud, some tricky ones I picked, and the ones you teach it. When you teach it a word out loud, it also keeps what it heard. Then it uses that list on every message, to listen for your words and to fix the ones that still come out wrong.</p><p>You can check it yourself. Say a message with a name it gets wrong. Teach it that name, then say the same message again. It won’t catch everything, but that’s an easy way to see how much it helps you.'],
   ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
   ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
   ['Could it change what I meant?', 'It’s told to keep names, numbers, dates and addresses the way you said them. It’s still AI, so give it a quick read before you send.'],
   ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and you go back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
 ];
-const strip = h => h.replace(/<[^>]+>/g, '');
+const strip = h => h.replace(/<\/p><p>/g, ' ').replace(/<[^>]+>/g, '');
 
 // ---------- Pages
 const posts = fs.readdirSync('posts').filter(f => f.endsWith('.html')).map(f => {
@@ -126,14 +127,14 @@ page({
 <div class="story"><div>
 ${chapter('problem', `<h2>The iPhone’s own mic keeps all of it.</h2><p>It writes down what you said, the way you said it. Then Dave has to dig for the part that’s for him. Send a voice note and he has to listen to the whole thing.</p>`)}
 ${chapter('how', `<h2><span>Tap Speak.</span> <span>Say it all.</span> <span>Tap the check.</span></h2><p>The short version lands in your message, in the app you’re already in. You read it, then you send it. Ramblr never sends anything for you.</p>`, ' id="how"')}
-${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So Ramblr has you read a few lines out loud and remembers the words it got wrong. You can teach it a name any time.</p>`)}
+${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So you read Ramblr a few lines, and the words it misses go in your own dictionary. When a name comes out wrong, say it, fix the spelling, and Ramblr keeps both.</p><p><a href="#accent">Does it train on my voice?</a></p>`)}
 ${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It’s one language per message for now, so no mixing mid sentence.</p>`)}
 </div><div aria-hidden="true"><div class="stage">${phone('')}</div></div></div>
 <section class="band facts"><h2>Your voice stays on your phone.</h2><dl>
 <div><dt>No recordings</dt><dd>The audio is never saved and never sent. Only the text goes out to be shortened. <a href="#words">Here’s where it goes.</a></dd></div>
 <div><dt>No account</dt><dd>No login, no password, nothing to sign up for.</dd></div>
 <div><dt>Your history is yours</dt><dd>It stays on your phone. Delete Ramblr and it’s gone from there.</dd></div></dl></section>
-<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('Where do') ? ' id="words"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
+<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('Where do') ? ' id="words"' : q.startsWith('Does it train') ? ' id="accent"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="band"><h2>From the blog</h2><div class="posts">${posts.slice(0, 3).map(p => card(p, '')).join('')}</div></section>
 <section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>I’m testing Ramblr now. Leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
 });
