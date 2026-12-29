@@ -3,7 +3,7 @@
 import fs from 'fs';
 const SITE = 'https://nocodecarlos.github.io/ramblr-landing';   // change this once there's a domain
 const L = JSON.parse(fs.readFileSync('src/logo.json', 'utf8'));
-const ICONS = JSON.parse(fs.readFileSync('src/icons.json', 'utf8'));   // drawn with the logo's line, each one ends in its period
+const ICONS = JSON.parse(fs.readFileSync('src/icons.json', 'utf8'));   // drawn with the logo's line
 const out = (p, s) => { fs.mkdirSync('docs/' + p.replace(/[^/]*$/, ''), { recursive: true }); fs.writeFileSync('docs/' + p, s); };
 const v = Date.now().toString(36);
 
@@ -34,7 +34,7 @@ const I = {
 };
 const strokes = `<path pathLength="1" d="${L.stem}"/><path pathLength="1" d="${L.bowl}"/><path pathLength="1" d="${L.leg}"/><path class="f" pathLength="1" d="${L.knot}"/><path class="f" pathLength="1" d="${L.tail}"/><circle cx="936.3" cy="585.3" r="12"/>`;
 const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="66 252 898 448" role="img" aria-label="Ramblr">${strokes}</svg>`;
-const icon = k => `<svg class="icon" viewBox="0 0 96 96" aria-hidden="true">${ICONS[k].p.map(d => `<path pathLength="1" d="${d}"/>`).join('')}<circle cx="${ICONS[k].dot[0]}" cy="${ICONS[k].dot[1]}" r="2.8"/></svg>`;
+const icon = k => `<svg class="icon" viewBox="0 0 96 96" aria-hidden="true">${ICONS[k].p.map(d => `<path pathLength="1" d="${d}"/>`).join('')}${ICONS[k].dot ? `<circle cx="${ICONS[k].dot[0]}" cy="${ICONS[k].dot[1]}" r="2.8"/>` : ''}${ICONS[k].end ? `<path class="end" d="${ICONS[k].end}"/>` : ''}</svg>`;
 const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="90" y2="0"><stop style="stop-color:var(--l1)"/><stop offset=".55" style="stop-color:var(--l2)"/><stop offset="1" style="stop-color:var(--l3)"/></linearGradient><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="63" y1="0" x2="880" y2="0"><stop offset=".18" style="stop-color:var(--l1)"/><stop offset=".38" style="stop-color:var(--l2)"/><stop offset=".95" style="stop-color:var(--l3)"/></linearGradient></svg>`;
 const btn = (label, href, sm) => `<a class="btn${sm ? ' sm' : ''}" href="${href}"><canvas data-face aria-hidden="true"></canvas>${label}</a>`;
 

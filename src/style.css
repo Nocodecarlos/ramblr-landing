@@ -165,10 +165,10 @@ h2 span{display:inline-block}
 .band>h2,.end h2,.page h1{font-size:clamp(40px,5vw,64px);line-height:1.06}
 .facts{padding-block:64px}.facts h2,.faq h2{font-size:40px!important;line-height:1.1!important}
 .facts dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 48px;margin-top:32px}
-.icon{display:block;width:96px;margin:0 0 16px -8px;overflow:visible}.icon path{fill:none;stroke:url(#ig);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.icon circle{fill:var(--l3)}
-.js .icon path{stroke-dasharray:1 1.1;stroke-dashoffset:1.05;transition:stroke-dashoffset 1.1s cubic-bezier(.3,0,.2,1)}.js .icon.in path{stroke-dashoffset:0}
+.icon{display:block;width:96px;margin:0 0 16px -8px;overflow:visible}.icon path{fill:none;stroke:url(#ig);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.icon circle{fill:var(--l3)}.icon .end{stroke:var(--l3)}
+.js .icon path:not(.end){stroke-dasharray:1 1.1;stroke-dashoffset:1.05;transition:stroke-dashoffset 1.1s cubic-bezier(.3,0,.2,1)}.js .icon.in path:not(.end){stroke-dashoffset:0}
 .icon.in path:nth-of-type(n+2){transition-delay:.35s}.icon.in path:nth-of-type(n+4){transition-delay:.6s}.icon.in path:last-of-type{transition-delay:.9s}
-.js .icon circle{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .35s 1.9s cubic-bezier(.3,1.6,.5,1)}.js .icon.in circle{transform:none}
+.js .icon :is(circle,.end){transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .35s 1.9s cubic-bezier(.3,1.6,.5,1)}.js .icon.in :is(circle,.end){transform:none}.js .icon.in .end{transition-delay:1.6s}
 .facts dt{font-weight:600}.facts dd{color:var(--t2);margin-top:8px;max-width:40ch}
 .faq{display:grid;grid-template-columns:1fr 1.6fr;gap:64px;align-items:start}
 .faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
