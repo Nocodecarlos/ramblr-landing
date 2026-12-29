@@ -141,68 +141,15 @@ function wave(c, t, voice) {
   x.globalAlpha = 1;
 }
 
-// ---- The way back, made of the wave's dots: a bell curve that narrows into a tiny arrow, then the open apps, then yours (SwipeUpHint.swift)
-const swipe = (() => {
-  const r = random(0x5317), W = 62, H = 106, R = 11, dots = [], ease = (t, a, b) => { const p = clamp((t - a) / (b - a)); return p * p * (3 - 2 * p); };
-  const inside = (x, y, w, h, q) => { const dx = Math.max(Math.abs(x) - (w - q), 0), dy = Math.max(Math.abs(y) - (h - q), 0); return dx * dx + dy * dy <= q * q; };
-  const rim = () => {
-    const sx = W - 2 * R, sy = H - 2 * R, arc = Math.PI / 2 * R; let d = r() * (2 * sx + 2 * sy + 4 * arc);
-    if (d < 2 * sx) return [d % sx - sx / 2, d < sx ? 0 : H]; d -= 2 * sx;
-    if (d < 2 * sy) return [d < sy ? -W / 2 : W / 2, R + d % sy]; d -= 2 * sy;
-    const a = d / (4 * arc) * 6.283, c = Math.cos(a), s = Math.sin(a); return [(c < 0 ? -1 : 1) * sx / 2 + c * R, H / 2 + (s < 0 ? -1 : 1) * sy / 2 + s * R];
-  };
-  for (let page = 0; page < 3; page++) {
-    // Each dot has a place under the bell curve. The top of the mountain becomes the arrow's head, the rest its stem.
-    const add = (x, y, l) => { const side = (r() + r() + r() - 1.5) / 1.5 * 7, a = r(); dots.push({ page, x, y, side, g: side / 2.33, a, head: a > .5 ? Math.sign(side) : 0, out: (1 - a) * 2, keep: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l }); };
-    for (let i = 0; i < 520; i++) { const [x, y] = rim(); add(x + (r() - .5) * 1.6, y + (r() - .5) * 1.6, .5 + .45 * r()); }
-    for (let i = 0; i < 360; i++) { const x = (r() - .5) * W, y = r() * H; if (inside(x, y - H / 2, W / 2, H / 2, R)) add(x, y, .12 + .3 * r() * r()); }
-    [34, 25, 30].forEach((n, row) => { for (let i = 0; i < n * 3; i++) add(-17 + r() * n, H - 18 - row * 11 - r() * 3.6, .45 + .4 * r()); });
-  }
-  const sparks = Array.from({ length: 260 }, () => ({ s: r() - .5, o: r(), up: 26 + 60 * r() * r(), ph: r() * 6.283, z: .6 + .7 * r(), l: .35 + .65 * r(), laps: 3 + Math.floor(r() * 3) }));
-  const steps = [[0, 3.4], [3.4, 5.5], [5.5, 7.8]], length = 7.8;
-  return { length, draw(el, t) {
-    $$('.steps b', el).forEach((b, i) => b.style.opacity = ease(t, steps[i][0], steps[i][0] + .3) * (1 - ease(t, steps[i][1] - .3, steps[i][1])));
-    const c = $('[data-swipe]', el), w = c.clientWidth, h = c.clientHeight; if (!w) return;
-    const u = w / 393, x2 = fit(c, w, h), floor = h / u, mid = 196.5, barTop = floor - 15, ground = floor - 58, bar = 134, buckets = Array.from({ length: 40 }, () => []);
-    const put = (x, y, z, l) => { if (l > .03) buckets[Math.floor(clamp((x - mid) / 190 + .5, 0, .999) * 8) * 5 + Math.min(Math.floor(l * 5), 4)].push(x * u, y * u, Math.max(z * u, .6)); };
-    const slide = ease(t, 4.2, 5.3), pick = ease(t, 5.6, 6), leave = ease(t, 6.6, 7.5), trail = 30 * Math.sin(slide * Math.PI);
-    for (const s of sparks) { const p = (t / length * s.laps + s.o) % 1; put(mid + s.s * bar * (1 - .35 * p) + Math.sin(p * 5 + s.ph) * 4 * p, barTop - s.up * p, s.z, s.l * Math.min(p * 8, 1) * (1 - p) * (1 - p)); }
-    const pages = [0, 1, 2].map(i => {
-      const back = i - slide; let x = back >= 0 ? -46 * back : -84 * back, k = 1 - .09 * Math.max(back, 0), y = ground - .5 * H * (1 - k), l = back >= 0 ? 1 - .36 * Math.min(back, 2) : 1 + .45 * back;
-      if (i === 1) { k *= 1 + .05 * pick + .24 * leave; y += 12 * leave; l += .35 * pick; } else { l *= 1 - .4 * pick; x *= 1 + .25 * leave; }
-      return { x: mid + x, y, k, l: l * (1 - leave) };
-    });
-    const covered = (page, x, y) => { for (let i = 0; i < page; i++) { const q = pages[i]; if (inside(x - q.x, y - (q.y - H / 2 * q.k), W / 2 * q.k, H / 2 * q.k, R * q.k)) return true; } return false; };
-    // A bell curve rises like a little mountain, narrows to a peak, and the peak becomes a tiny arrow that swipes up.
-    const foot = barTop - 8, narrow = ease(t, 1.05, 1.95), pinch = ease(t, 1.55, 2.15), lift = 44 * ease(t, 2.15, 2.85);
-    const wide = 32 * (1 - narrow) + 3 * narrow, high = 52 * ease(t, .1, 1) * (1 + .04 * Math.sin(t * 5)) * (1 - .25 * narrow);
-    for (const d of dots) {
-      const p = clamp((t - 2.7 - d.go) / .9), e = p * p * (3 - 2 * p); let x = 0, y = 0, l = 0;
-      if (p < 1) {
-        const q = Math.SQRT1_2, far = d.out * 11, thin = d.side * .28;
-        const ax = d.head ? d.head * (far + thin) * q : d.side * .3, ay = d.head ? 28 - (far - thin) * q : 54 * d.a;
-        x = mid + (d.g * wide + Math.sin(t * 2 + d.ph) * .8) * (1 - pinch) + ax * pinch; y = foot - d.a * high * Math.exp(-d.g * d.g / 2) * (1 - pinch) - ay * pinch - lift;
-        l = (.3 + .5 * d.a * d.a + .15 * pinch) * (.5 + .5 * d.l) * ease(t, .1, .5) * clamp((.85 - .66 * pinch - d.keep) / .08);
-      }
-      if (p > 0) {
-        const q = pages[d.page], sway = Math.sin(p * Math.PI);
-        x = x * (1 - e) + (q.x + d.x * q.k - trail * d.a ** 4) * e + sway * Math.sin(p * 5 + d.ph) * 9; y = y * (1 - e) + (q.y - d.y * q.k) * e + sway * Math.cos(p * 4 + d.ph) * 6;
-        l = p > .75 && covered(d.page, x, y) ? 0 : l * (1 - e) + Math.min(d.l * q.l, 1) * e;
-      }
-      put(x, y, d.z * (d.page === 1 ? 1 + .2 * pick : 1), l);
-    }
-    buckets.forEach((b, i) => { if (!b.length) return; x2.fillStyle = `rgba(${ramp(Math.floor(i / 5) / 7)},${(i % 5 + .7) / 5})`; for (let j = 0; j < b.length; j += 3) x2.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); });
-  } };
-})();
-
 // ---- What each scene says
-const EN = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
+const EN = 'Hey';   // pages without a phone still load this file
 const DAVE = $('.pair p')?.textContent || EN;   // straight from the page
 const ES = 'O sea, este, el jueves, pues, como a las diez yo llamo a Mónica, eh, por lo del presupuesto, ¿no?';
 const spoken = s => { let at = .5; return s.split(' ').map(w => { const o = { w, at }; at += .15 + (/[,?]$/.test(w) ? .16 : 0); return o; }); };
 // A minute of talking, sped up once you've seen how it works. The clock keeps the true time.
 const fast = s => { let at = .5; return s.split(' ').map((w, i) => { const o = { w, at, clock: i * .4 }; at += Math.max(.16 - i * .006, .035); return o; }); };
-const talk = { en: spoken(EN), es: spoken(ES), dave: fast(DAVE), apple: spoken($('.apple .me')?.textContent || EN) }, HOP = 1.6;   // seconds before Speak is tapped
+const talk = { es: spoken(ES), dave: fast(DAVE), apple: spoken($('.apple .me')?.textContent || EN) }, HOP = 1.6;   // seconds before Speak is tapped
+const SENT = HOP + talk.dave.at(-1).at + 5.2;   // when the short version is sent
 const APPLE_END = talk.apple.at(-1).at + 1.7;
 const reads = [1, 1.25, 1.6, 2.2, 2.4, 3.1, 3.7, 4.3, 4.9, 5.5], READ_END = 6.3;   // when each word of the training line is heard
 const set = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
@@ -215,14 +162,9 @@ function listen(el, words, t, name) {   // t counts from the tap
   const now = words.at(-1).at, voice = u => u > .4 && u < now + .2 ? clamp(.5 + .32 * Math.sin(u * 13) + .22 * Math.sin(u * 23)) : 0;
   wave($('[data-wave]', el), t, voice);
 }
-const BACK = 5.9;   // the visit to Ramblr's own screen, a bit faster than in the app
-function whole(el, t, words, name, loop, visit = 0) {   // tap, talk, shorten, land
-  const end = words.at(-1).at + .7; if (loop) t %= HOP + visit + end + 1.3 + 5;
-  if (visit) {
-    const v = t - HOP, on = v >= 0 && v < visit; $('.hop', el).classList.toggle('in', on);
-    if (v >= 0 && v < visit + .4) { swipe.draw(el, Math.min(v / visit, 1) * (swipe.length - .01)); wave($('.ear', el), v, u => clamp(.22 + .14 * Math.sin(u * 7) + .08 * Math.sin(u * 17))); }
-  }
-  const u = t < HOP ? t - HOP : Math.max(t - HOP - visit, 0);
+function whole(el, t, words, name, loop) {   // tap, talk, shorten, land
+  const end = words.at(-1).at + .7; if (loop) t %= HOP + end + 1.3 + 5;
+  const u = t - HOP;
   if (u < 0) { state(el, 'idle', t > HOP - .25); field(el, false); }
   else if (u < end) { state(el, 'hear', u > end - .22); field(el, false); listen(el, words, u, name); }
   else if (u < end + 1.3) { state(el, 'busy'); field(el, false); }
@@ -236,7 +178,11 @@ const play = {
     el.classList.toggle('on-air', on); set(f, sent ? '' : talk.apple.filter(w => w.at <= t - 1).map(w => w.w).join(' '));
     $('.compose', el).classList.toggle('full', !!f.textContent); me.classList.toggle('in', sent); reply.classList.toggle('in', t > APPLE_END + 2.2);
   },
-  how: (el, t) => whole(el, t, talk.en, 'English', true, BACK),
+  how: (el, t) => {   // the same message on Ramblr, then Dave knows what to do
+    t %= SENT + 6; const sent = t > SENT, [me, reply] = $$('.pop', el);
+    if (sent) { state(el, 'idle'); field(el, false); } else whole(el, t, talk.dave, 'English');
+    me.classList.toggle('in', sent); reply.classList.toggle('in', t > SENT + 1.4);
+  },
   learn: (el, t) => {   // each word fills letter by letter from the moment it's heard
     t %= READ_END + 3; const done = t > READ_END;
     $$('.line span', el).forEach((w, i) => w.style.setProperty('--p', clamp((t - reads[i]) / (w.textContent.length * .06)) * 100 + '%'));
@@ -246,7 +192,7 @@ const play = {
 };
 // Reduced motion: every scene shows its finished state.
 const end = w => HOP + w.at(-1).at + 5;
-const finished = { hero: end(talk.dave), how: end(talk.en) + BACK, es: end(talk.es), problem: APPLE_END + 5, learn: READ_END + 1 };
+const finished = { hero: end(talk.dave), how: SENT + 5, es: end(talk.es), problem: APPLE_END + 5, learn: READ_END + 1 };
 
 // ---- One shared phone on desktop, one per chapter on a phone
 const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), solo: ch.classList.contains('solo'), seen: false, start: 0 }));
@@ -272,6 +218,10 @@ function write(t) {
   const y = clamp((t - 2.4) / .4) - 1; $('circle', pen).setAttribute('r', t < 2.4 ? 0 : 12 * (1 + 2.7 * y * y * y + 1.7 * y * y));
 }
 if (pen) new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting && !penSeen) { penSeen = true; penStart = 0; } } }, { threshold: .6 }).observe(pen);
+
+// ---- The privacy icons draw themselves once, when you reach them
+const draws = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); draws.unobserve(e.target); } }, { threshold: .7 });
+$$('.icon').forEach(i => draws.observe(i));
 
 // ---- Pointer on the corner dust. It only watches, so nothing gets in the way of scrolling.
 const dust = $('#dust'), far = () => clamp(innerWidth * .56, 330, 820), touch = new Touch();

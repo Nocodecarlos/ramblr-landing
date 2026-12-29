@@ -3,6 +3,7 @@
 import fs from 'fs';
 const SITE = 'https://nocodecarlos.github.io/ramblr-landing';   // change this once there's a domain
 const L = JSON.parse(fs.readFileSync('src/logo.json', 'utf8'));
+const ICONS = JSON.parse(fs.readFileSync('src/icons.json', 'utf8'));   // drawn with the logo's line, each one ends in its period
 const out = (p, s) => { fs.mkdirSync('docs/' + p.replace(/[^/]*$/, ''), { recursive: true }); fs.writeFileSync('docs/' + p, s); };
 const v = Date.now().toString(36);
 
@@ -33,7 +34,8 @@ const I = {
 };
 const strokes = `<path pathLength="1" d="${L.stem}"/><path pathLength="1" d="${L.bowl}"/><path pathLength="1" d="${L.leg}"/><path class="f" pathLength="1" d="${L.knot}"/><path class="f" pathLength="1" d="${L.tail}"/><circle cx="936.3" cy="585.3" r="12"/>`;
 const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="66 252 898 448" role="img" aria-label="Ramblr">${strokes}</svg>`;
-const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="63" y1="0" x2="880" y2="0"><stop offset=".18" style="stop-color:var(--l1)"/><stop offset=".38" style="stop-color:var(--l2)"/><stop offset=".95" style="stop-color:var(--l3)"/></linearGradient></svg>`;
+const icon = k => `<svg class="icon" viewBox="0 0 96 96" aria-hidden="true">${ICONS[k].p.map(d => `<path pathLength="1" d="${d}"/>`).join('')}<circle cx="${ICONS[k].dot[0]}" cy="${ICONS[k].dot[1]}" r="2.8"/></svg>`;
+const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="90" y2="0"><stop style="stop-color:var(--l1)"/><stop offset=".55" style="stop-color:var(--l2)"/><stop offset="1" style="stop-color:var(--l3)"/></linearGradient><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="63" y1="0" x2="880" y2="0"><stop offset=".18" style="stop-color:var(--l1)"/><stop offset=".38" style="stop-color:var(--l2)"/><stop offset=".95" style="stop-color:var(--l3)"/></linearGradient></svg>`;
 const btn = (label, href, sm) => `<a class="btn${sm ? ' sm' : ''}" href="${href}"><canvas data-face aria-hidden="true"></canvas>${label}</a>`;
 
 // ---------- Phone scenes, drawn from the app's own screens
@@ -45,21 +47,18 @@ const keyboard = es => `<div class="kb"><div class="bar">
 <div class="busy">${es ? 'Recortando…' : 'Shortening…'}</div>
 <div class="hear"><p class="stat"><span data-clock>${es ? 'Español' : 'English'} · 0:00</span><canvas data-wave></canvas></p><div class="live"><span class="x">${I.x}</span><p><span data-live></span></p><span class="ok">${I.check}</span></div></div>
 </div><div class="keys"><div>${k('qwertyuiop')}</div><div>${k('asdfghjkl')}</div><div><i class="w">${I.shift}</i>${k('zxcvbnm')}<i class="w">${I.del}</i></div><div><i class="n">123</i><i class="sp"></i><i class="n">${I.ret}</i></div></div><div class="sys">${I.globe}${I.mic}</div></div>`;
-const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message', room = 84, cls = '', extra = '' }) => `<div class="scene chat ${cls}" style="--room:${room}" data-scene="${id}" data-s="${s}">${status}
+const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message', room = 84, cls = '' }) => `<div class="scene chat ${cls}" style="--room:${room}" data-scene="${id}" data-s="${s}">${status}
 <div class="who"><b>${who[0]}</b>${who}</div><div class="thread">${bubs}</div>
-<div class="compose${text ? ' full' : ''}"><i>+</i><div class="input"><span data-field data-ph="${ph}">${text}</span><b class="send">${I.up}</b></div></div>${keyboard(es)}${extra}</div>`;
+<div class="compose${text ? ' full' : ''}"><i>+</i><div class="input"><span data-field data-ph="${ph}">${text}</span><b class="send">${I.up}</b></div></div>${keyboard(es)}</div>`;
 
-const SHORT = 'Can we move the call to Thursday? Wednesday is packed for me.';
 // The proof. SAID went through Ramblr's own server on Dec 29, 2026 and GOT is exactly what came back, three times out of three. The counts are counted, not typed.
 const SAID = `Hey Dave, so, um, sorry, quick thing. [The sink is, like, leaking again]? So I was thinking, [could you maybe come by] Thursday? Oh wait, no, [Friday]. Yeah, Friday’s better. Okay, thank you, bye.`;
 const GOT = 'Hey Dave, the sink is leaking again. Could you come by Friday?';
 // The same message on the iPhone's own keyboard. No "um": Apple's dictation often skips those.
 const APPLE = 'Hey Dave, so sorry, quick thing. The sink is like leaking again? So I was thinking could you maybe come by Thursday? Oh wait no Friday. Yeah Friday’s better. OK thank you bye.';
 const plain = SAID.replace(/[[\]]/g, ''), kept = SAID.replace(/\[/g, '<mark>').replace(/\]/g, '</mark>'), count = t => t.trim().split(/\s+/).length;
-// Ramblr's own screen, the first time you tap Speak: it shows you the way back (SwipeUpHint.swift).
-const hop = `<div class="hop">${status}<em>◀ Messages</em><p class="back">${svg('<path d="M20 20L5 5M5 15V5h10"/>', 3)}Tap the app name to go back</p><canvas class="ear"></canvas><h4>Now go back and keep talking</h4><p class="steps"><b>Swipe up and hold</b><b>Swipe right to your app</b><b>Tap it and keep talking</b></p><canvas data-swipe></canvas><u></u></div>`;
 const dave = '<p class="bub">Hey! How’s that pipe holding up?</p>';
-const ask = '<p class="bub">Still good for the call Wednesday?</p>';
+
 // The iPhone's own keyboard with its mic on, matched to a screenshot from Carlos's phone. None of Ramblr's parts.
 const smile = svg('<circle cx="12" cy="12" r="9"/><path d="M7.5 13.5a4.6 4.6 0 0 0 9 0zM9 9.5v.1M15 9.5v.1"/>', 2);
 const apple = `<div class="scene chat apple" data-scene="problem">${status}<b class="dot"></b><div class="who"><b>D</b>Dave</div>
@@ -73,7 +72,7 @@ const train = `<div class="scene train" data-scene="learn">${status}<div class="
 const scenes = {
   hero: chat('hero', { who: 'Dave', bubs: dave, s: 'done', text: GOT }),
   problem: apple,
-  how: chat('how', { who: 'Jess', bubs: ask, s: 'done', text: SHORT, extra: hop }),
+  how: chat('how', { who: 'Dave', bubs: dave + `<p class="bub me pop">${GOT}</p><p class="bub pop">Friday works. See you then!</p>`, text: GOT }),
   es: chat('es', { who: 'Leo', bubs: '<p class="bub">¿Quién llama a Mónica?</p>', es: true, s: 'done', text: 'Yo llamo a Mónica el jueves a las 10 por lo del presupuesto.', ph: 'Mensaje' }),
   learn: train,
 };
@@ -81,11 +80,13 @@ const phone = inner => `<div class="phone"><div class="screen">${inner}</div></d
 const chapter = (id, copy, attr = '', cls = '') => `<section class="chapter${cls}" data-chapter="${id}"${attr}><div class="copy">${copy}</div><div class="crop${id === 'learn' ? ' top' : ''}" role="img" aria-label="${ALT[id]}">${phone(scenes[id])}</div></section>`;
 const ALT = {
   hero: 'Ramblr keyboard turning a long spoken message into a short text', problem: 'The iPhone’s own keyboard typing a rambling message word for word, and Dave asking which day',
-  how: 'Tapping Speak opens Ramblr, which shows how to switch back. Then live words on the keyboard, and the short version in the message field',
+  how: 'Ramblr’s keyboard hearing the same rambling message and writing two short sentences. Dave answers: Friday works, see you then',
   es: 'Ramblr keyboard in Spanish', learn: 'Ramblr’s voice training: a line fills in, letter by letter, as someone reads it out loud',
 };
 
 const FAQ = [
+  ['How does it work?', 'Tap Speak on the keyboard, say it all, and tap the check. The short version lands in your message, in the app you’re already in. You read it, then you hit send. Ramblr never sends anything for you.'],
+  ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and shows you how to swipe back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
   ['When can I get it?', 'I’m testing it now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
   ['What will it cost?', 'I haven’t set a price yet. It’ll be right here as soon as I do.'],
   ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days.'],
@@ -93,7 +94,6 @@ const FAQ = [
   ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
   ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
   ['Could it change what I meant?', 'It’s told to keep names, numbers, dates and addresses the way you said them. It’s still AI, so give it a quick read before you send.'],
-  ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and shows you how to swipe back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
 ];
 const strip = h => h.replace(/<\/p><p>/g, ' ').replace(/<[^>]+>/g, '');
 
@@ -135,16 +135,16 @@ page({
   body: `${chapter('hero', `<h1>Ramble in. Clarity out<i>.</i></h1><p>Ramblr is an iPhone keyboard that turns your rambling into the short version. In English or Spanish.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}<p class="small">Coming soon. I’m testing it now.</p>`, '', ' solo')}
 <section class="band proof"><h2><span>${count(plain)} words in.</span> <span>${count(GOT)} out.</span></h2><div class="pair"><div><h3>What you say</h3><p>${kept}</p></div><div><h3>What Dave gets</h3><p>${GOT}</p></div></div><p class="small">The short one is Ramblr’s, word for word.</p></section>
 <div class="story"><div>
-${chapter('problem', `<h2>Your iPhone writes it all down.</h2><p>Then Dave has to dig for the part that’s for him.</p>`)}
-${chapter('how', `<h2><span>Tap Speak.</span> <span>Say it all.</span> <span>Tap the check.</span></h2><p>The first time, Ramblr opens and shows you the way back. The short version lands in your message, and you hit send.</p>`, ' id="how"')}
+${chapter('problem', `<h2>iPhone dictation writes it ALL down, rambling included.</h2><p>Then Dave has to dig for the part that’s for him.</p>`)}
+${chapter('how', `<h2>Ramblr leaves the rambling out.</h2><p>Same message. This time Dave only gets the part that’s for him.</p>`)}
 ${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So you read Ramblr a few lines, and the words it misses go in your own dictionary. When a name comes out wrong, say it, fix the spelling, and Ramblr keeps both.</p><p><a href="#accent">Does it train on my voice?</a></p>`)}
 ${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It’s one language per message for now, so no mixing mid sentence.</p>`)}
 </div><div aria-hidden="true"><div class="stage">${phone('')}</div></div></div>
 <section class="band facts"><h2>Your voice stays on your phone.</h2><dl>
-<div><dt>No recordings</dt><dd>The audio is never saved and never sent. Only the text goes out to be shortened. <a href="#words">Here’s where it goes.</a></dd></div>
-<div><dt>No account</dt><dd>No login, no password, nothing to sign up for.</dd></div>
-<div><dt>Your history is yours</dt><dd>It stays on your phone. Delete Ramblr and it’s gone from there.</dd></div></dl></section>
-<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('Where do') ? ' id="words"' : q.startsWith('Does it train') ? ' id="accent"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
+<div><dt>${icon('tape')}No recordings</dt><dd>The audio is never saved and never sent. Only the text goes out to be shortened. <a href="#words">Here’s where it goes.</a></dd></div>
+<div><dt>${icon('tag')}No account</dt><dd>No login, no password, nothing to sign up for.</dd></div>
+<div><dt>${icon('diary')}Your history is yours</dt><dd>It stays on your phone. Delete Ramblr and it’s gone from there.</dd></div></dl></section>
+<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('How does') ? ' id="how"' : q.startsWith('Where do') ? ' id="words"' : q.startsWith('Does it train') ? ' id="accent"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="band"><h2>From the blog</h2><div class="posts">${posts.slice(0, 3).map(p => card(p, '')).join('')}</div></section>
 <section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>I’m testing Ramblr now. Leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
 });

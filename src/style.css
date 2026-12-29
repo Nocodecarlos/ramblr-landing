@@ -77,7 +77,8 @@ h1 i{font-style:normal;color:var(--accent-ink)}
 .scene:has(.full) .thread{bottom:calc(var(--kbh) + var(--u)*var(--room,84))}
 .bub{max-width:80%;padding:calc(var(--u)*9) calc(var(--u)*14);border-radius:calc(var(--u)*20);font-size:calc(var(--u)*16.5);align-self:flex-start;background:var(--in)}
 .bub.me{align-self:flex-end;background:var(--out);color:#fff}
-.bub.pop{transition:opacity .3s,transform .3s}.bub.pop:not(.in){opacity:0;transform:translateY(8px)}
+.js .pop:not(.in),html:not(.js) .chat:not(.apple) .pop{display:none}
+.js .pop.in{animation:pop .3s}@keyframes pop{from{opacity:0;transform:translateY(8px)}}
 .compose{position:absolute;inset:auto calc(var(--u)*12) calc(var(--kbh) + var(--u)*8);display:flex;gap:calc(var(--u)*8);align-items:flex-end;transition:bottom .3s}
 .compose>i{flex:none;width:calc(var(--u)*36);height:calc(var(--u)*36);border-radius:50%;background:var(--in);display:grid;place-items:center;font:400 calc(var(--u)*24)/1 system-ui}
 .input{flex:1;min-height:calc(var(--u)*36);padding:calc(var(--u)*7) calc(var(--u)*40) calc(var(--u)*7) calc(var(--u)*14);border-radius:calc(var(--u)*18);box-shadow:inset 0 0 0 1px var(--field);position:relative;font-size:calc(var(--u)*16.5)}
@@ -123,8 +124,6 @@ h1 i{font-style:normal;color:var(--accent-ink)}
 .apple{--kbh:calc(var(--u)*301);--blue:#0A84FF}
 .col{position:absolute;inset:calc(var(--u)*150) 0 calc(var(--kbh) + var(--u)*8);display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*12);padding:0 calc(var(--u)*12)}
 .col .thread,.col .compose{position:static}
-.js .apple .pop:not(.in){display:none}
-.js .apple .pop.in{animation:pop .3s}@keyframes pop{from{opacity:0;transform:translateY(8px)}}
 .apple .input span::after{background:var(--blue)}
 .on-air .input span::after{animation:none;box-shadow:0 0 calc(var(--u)*8) calc(var(--u)*3) color-mix(in srgb,var(--blue) 60%,transparent)}
 .apple .dot{position:absolute;z-index:6;left:calc(var(--u)*234);top:calc(var(--u)*27);width:calc(var(--u)*6);height:calc(var(--u)*6);border-radius:50%;background:#FF9F0A;opacity:0}
@@ -151,20 +150,6 @@ h1 i{font-style:normal;color:var(--accent-ink)}
 .train .ear{width:calc(var(--u)*160);height:calc(var(--u)*40);margin:0 auto calc(var(--u)*12)}
 .skip-line{bottom:calc(var(--u)*56);text-align:center;color:var(--accent-ink);font-size:calc(var(--u)*17)}
 
-/* Ramblr's own screen, on the way back to your message */
-.hop{position:absolute;z-index:6;inset:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--t1);font-family:Poppins,sans-serif;opacity:0;transform:scale(.94);transition:opacity .3s,transform .3s;text-align:center;overflow:hidden}
-.hop.in{opacity:1;transform:none}
-.hop::after{content:"";position:absolute;inset:auto -10% -12%;height:26%;border-radius:50%;background:var(--accent);filter:blur(calc(var(--u)*56));opacity:.3}
-.hop em{position:absolute;z-index:5;left:calc(var(--u)*40);top:calc(var(--u)*46);font:500 calc(var(--u)*12)/1 -apple-system,system-ui,sans-serif}
-.hop .back{position:absolute;left:calc(var(--u)*28);top:calc(var(--u)*76);display:flex;align-items:center;gap:calc(var(--u)*8);font-weight:600;font-size:calc(var(--u)*15);color:var(--t1)}
-.hop .back svg{width:calc(var(--u)*22);color:var(--accent-ink)}
-.hop h4{position:absolute;inset:38% calc(var(--u)*32) auto;font:400 calc(var(--u)*28)/1.15 Castoro,serif;text-wrap:balance}
-.hop .steps{position:absolute;inset:auto 0 calc(var(--u)*202);height:calc(var(--u)*24);color:var(--t1)}
-.hop .steps b{position:absolute;inset:0;opacity:0;font-weight:600;font-size:calc(var(--u)*17)}
-.hop .ear{position:absolute;left:50%;top:29%;width:calc(var(--u)*200);height:calc(var(--u)*48);margin-left:calc(var(--u)*-100)}
-.hop [data-swipe]{position:absolute;z-index:1;left:0;bottom:0;width:100%;height:calc(var(--u)*194)}
-.hop u{position:absolute;z-index:2;left:50%;bottom:calc(var(--u)*8);width:calc(var(--u)*139);height:calc(var(--u)*5);margin-left:calc(var(--u)*-69.5);border-radius:99px;background:var(--t1)}
-
 h2 span{display:inline-block}
 /* The proof: what goes in, what comes out */
 .proof h2{text-align:center;font-size:clamp(48px,7vw,88px)!important;line-height:1!important}
@@ -180,6 +165,10 @@ h2 span{display:inline-block}
 .band>h2,.end h2,.page h1{font-size:clamp(40px,5vw,64px);line-height:1.06}
 .facts{padding-block:64px}.facts h2,.faq h2{font-size:40px!important;line-height:1.1!important}
 .facts dl{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 48px;margin-top:32px}
+.icon{display:block;width:96px;margin:0 0 16px -8px;overflow:visible}.icon path{fill:none;stroke:url(#ig);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.icon circle{fill:var(--l3)}
+.js .icon path{stroke-dasharray:1 1.1;stroke-dashoffset:1.05;transition:stroke-dashoffset 1.1s cubic-bezier(.3,0,.2,1)}.js .icon.in path{stroke-dashoffset:0}
+.icon.in path:nth-of-type(n+2){transition-delay:.35s}.icon.in path:nth-of-type(n+4){transition-delay:.6s}.icon.in path:last-of-type{transition-delay:.9s}
+.js .icon circle{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .35s 1.9s cubic-bezier(.3,1.6,.5,1)}.js .icon.in circle{transform:none}
 .facts dt{font-weight:600}.facts dd{color:var(--t2);margin-top:8px;max-width:40ch}
 .faq{display:grid;grid-template-columns:1fr 1.6fr;gap:64px;align-items:start}
 .faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
