@@ -54,13 +54,18 @@ function push(o, reach, hole, loose) {
 }
 
 // ---- The corner dust (PixelDust.swift)
+const PUSH = innerWidth > 900 ? .42 : .26;   // how much of the scroll's speed the marbles pick up
 class Corner {
   constructor(c, count, size, flow = false) {   // flow: the site's corner streams; the one inside the phone creeps, like the app
-    this.c = c; this.size = size; this.flow = flow; const r = random(0xD057);
-    this.d = Array.from({ length: count }, () => { const a = r(), lobes = .78 + .13 * Math.sin(a * 9 + 1) + .09 * Math.sin(a * 23), an = Math.PI / 2 * (1 + a);
-      return { an, cx: Math.cos(an), cy: Math.sin(an), s: r(), st: lobes * (.8 + .4 * r()), sp: .7 + .6 * r(), ph: r() * 6.283, z: .55 + .65 * r() * r(), l: .4 + .6 * r() }; });
+    this.c = c; this.size = size; this.flow = flow; this.n = count;
+    if (flow) { this.o = new Float32Array(count * 4); this.rolling = false; }   // each marble's offset and speed: x, y, vx, vy
+    const r = random(0xD057);
+    this.d = Array.from({ length: count }, () => { const a = r(), lobes = .78 + .13 * Math.sin(a * 9 + 1) + .09 * Math.sin(a * 23), an = flow ? Math.PI / 2 - .32 + (Math.PI / 2 + .64) * a : Math.PI / 2 * (1 + a);   // the streams start wider than the corner, so a bend never shows where they end
+     
+      return { a: r(), an, cx: Math.cos(an), cy: Math.sin(an), s: r(), st: lobes * (.8 + .4 * r()), sp: .7 + .6 * r(), ph: r() * 6.283, z: .55 + .65 * r() * r(), l: .4 + .6 * r() }; });
   }
-  draw(t, touch) {
+  draw(t, touch, things = [], dt = 0) {
+    const roll = this.flow && dt > 0 && (things.length || this.rolling), o4 = this.o, grab = 1 - Math.exp(-dt * 16); let energy = 0;
     const [w, h, reach, inset, dot] = this.size(), x = fit(this.c, w, h), open = touch?.awake ? touch.g : null, buckets = Array.from({ length: 60 }, () => []);
     this.d.forEach((d, n) => {
       const p = (d.s + t / (this.flow ? 75 : 300) * d.sp) % 1; let far = inset + Math.pow(p, this.flow ? 1.6 : 2.1) * reach * d.st, band = 1;
@@ -75,12 +80,27 @@ class Corner {
       } else {
         P.x = w + d.cx * far + Math.sin(t * .21 * d.sp + d.ph) * 3 * p; P.y = d.cy * far + Math.cos(t * .17 * d.sp + d.ph * 1.7) * 3 * p;
       }
-      if (P.x > w || P.y < -2) return;
+      if (P.x > w + 40 || P.y < -40) return;
+      if (roll) {
+        // Marbles: whatever moves through them carries them along and out to the sides. Then they roll back, each at its own pace.
+        const i = n * 4, X = P.x + o4[i], Y = P.y + o4[i + 1]; let vx = o4[i + 2], vy = o4[i + 3];
+        const loose = 6 + 64 * d.s * d.a, one = Math.sin(d.ph);   // each feels the edge at its own distance, so they spill instead of lining up
+        for (const b of things) if (X > b.l - loose && X < b.r + loose && Y > b.t && Y < b.b) {
+          const m = clamp((X - b.l) / (b.r - b.l)) * 2 - 1, side = one * .75 + m * m * m * .45, hold = grab * (.35 + .65 * d.l) * Math.min((Math.min(X - b.l, b.r - X) + loose) / 40, 1);
+          vx += (Math.abs(b.v) * PUSH * side - vx) * hold; vy += (b.v * PUSH * (.3 + .7 * d.a) - vy) * hold; break;
+        }
+        const k = 16 + 30 * d.l, c = 1.15 * Math.sqrt(k);   // a little bounce as they regroup
+        vx -= (o4[i] * k + vx * c) * dt; vy -= (o4[i + 1] * k + vy * c) * dt;
+        o4[i] += vx * dt; o4[i + 1] += vy * dt; o4[i + 2] = vx; o4[i + 3] = vy;
+        energy = Math.max(energy, Math.abs(o4[i]) + Math.abs(o4[i + 1]) + Math.abs(vx) * .1);
+        P.x += o4[i]; P.y += o4[i + 1];
+      }
       P.l = Math.min(d.l * band, 1) * Math.min(p * 12, 1) * Math.pow(1 - p, this.flow ? .8 : 1.15);
       if (P.l <= .02) return;
       if (open) push(open[n % 7], 128, 52, d.l);
       buckets[Math.floor(clamp(1 - far / (reach * .575), 0, .999) * 10) * 6 + Math.min(Math.floor(P.l * 6), 5)].push(P.x, P.y, d.z * dot);
     });
+    if (roll) { this.rolling = energy > .3; if (!this.rolling) o4.fill(0); }
     buckets.forEach((b, i) => { if (!b.length) return; x.fillStyle = `rgba(${ramp(Math.floor(i / 6) / 9)},${(i % 6 + .6) / 6 * .95})`; for (let j = 0; j < b.length; j += 3) x.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); });
   }
 }
@@ -190,15 +210,40 @@ for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => touch.off
 const inner = $('[data-corner]'), small = inner && new Corner(inner, 3400, () => { const u = inner.clientWidth / 393; return [inner.clientWidth, inner.clientHeight, 400 * u, 14 * u, 1]; });
 const faces = $$('[data-face]').map(c => new Face(c)), shown = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
 
+// ---- What rolls through the dust: every line of text, the buttons and the phones. Only while it moves.
+let lines = []; const phoneOnStage = $('.stage .phone'); let phoneTop = null;
+function measure() {
+  lines = []; const y = scrollY, add = (q, pad) => lines.push({ l: q.left - pad, r: q.right + pad, t: q.top + y - pad, b: q.bottom + y + pad });
+  for (const e of $$('main h1,main h2,main h3,main p,main li,main dt,main dd,main summary,main time')) {
+    if (e.closest('.phone')) continue;
+    const g = document.createRange(); g.selectNodeContents(e); for (const q of g.getClientRects()) if (q.width > 8) add(q, 4);
+  }
+  for (const e of $$('main .btn,.ba>div,.post-card,.form,.crop .phone')) { const q = e.getBoundingClientRect(); if (q.width) add(q, 6); }
+}
+new ResizeObserver(measure).observe(document.body); document.fonts?.ready.then(measure);
+function moving(dt) {
+  const w = dust.clientWidth, h = dust.clientHeight, left = innerWidth - w, out = [], cap = v => clamp(v, -900, 900);
+  const v = cap((lastY - scrollY) / Math.max(dt, .008));
+  // Swept over the distance it just covered, so a fast flick doesn't jump over anything.
+  const put = (l, r, t, b, v) => { const jump = clamp(v * dt, -60, 60), T = t - Math.max(jump, 0), B = b - Math.min(jump, 0); if (r > left && B > 0 && T < h) out.push({ l: l - left, r: r - left, t: T, b: B, v }); };
+  if (Math.abs(v) > 40) for (const q of lines) put(q.l, q.r, q.t - scrollY, q.b - scrollY, v);
+  if (phoneOnStage && wide.matches) {
+    const q = phoneOnStage.getBoundingClientRect(), pv = phoneTop === null ? 0 : cap((q.top - phoneTop) / Math.max(dt, .008)); phoneTop = q.top;
+    if (Math.abs(pv) > 40) put(q.left - 8, q.right + 8, q.top - 8, q.bottom + 8, pv);
+  }
+  return out;
+}
+
 // ---- One clock for everything
 let odd = 0, last = 0, clock = 40, gust = 0, lastY = scrollY;
 function frame(ms) {
   const now = ms / 1000, still = calm.matches; if (still) return;
   odd ^= 1;
   const dt = Math.min(now - (last || now), .1); last = now;
-  gust += (Math.min(Math.abs(scrollY - lastY) / Math.max(dt, .008) / 500, 5) - gust) * (1 - Math.exp(-dt * 4)); lastY = scrollY;
+  const things = moving(dt);
+  gust += (Math.min(Math.abs(scrollY - lastY) / Math.max(dt, .008) / 900, 1.5) - gust) * (1 - Math.exp(-dt * 4)); lastY = scrollY;
   clock += dt * (1 + gust);   // scrolling stirs it, then it settles
-  if (touch.awake) touch.step(now); corner.draw(clock, touch);
+  if (touch.awake) touch.step(now); corner.draw(clock, touch, things, dt);
   for (const f of faces) if ((odd || f.t.awake) && shown(f.c)) f.draw(now, now);
   for (const c of chapters) if (c.seen) { c.start ||= now; play[c.id](c.el, now - c.start); if (c.id === 'learn' && odd) small.draw(now); }
   if (pen && penSeen && now - (penStart ||= now) < 3.2) write(now - penStart); else if (pen && !penSeen) write(0);
