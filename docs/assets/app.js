@@ -1,0 +1,203 @@
+// Ramblr's site: the app's dust, wave and buttons, ported from the Swift code, plus the phone story.
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)'), wide = matchMedia('(min-width:901px)'), sysDark = matchMedia('(prefers-color-scheme:dark)');
+const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+
+// ---- Theme
+$('#theme').onclick = () => {
+  root.dataset.theme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('ramblr-theme', root.dataset.theme); } catch {}
+  still();
+};
+sysDark.onchange = () => still(); calm.onchange = () => { still(); if (!calm.matches) requestAnimationFrame(frame); };
+const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 24);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+$$('.menu a').forEach(a => a.addEventListener('click', () => a.closest('details').open = false));
+
+// ---- Shared drawing
+function random(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fit(c, w, h) {
+  const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(h * d);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return x;
+}
+const ramp = k => { const a = isDark() ? [112, 240, 214] : [8, 148, 125], b = isDark() ? [120, 207, 250] : [11, 110, 159]; return a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(); };
+
+// ---- A finger (or pointer) on the dust: seven loose groups on springs, as in DustTouch.swift
+class Touch {
+  constructor() { this.g = Array.from({ length: 7 }, (_, i) => ({ x: 0, y: 0, a: 0, v: 0, pull: 60 + i * 22, follow: 9 + i * 2.5 })); this.p = null; this.last = 0; }
+  at(x, y) { if (!this.awake) for (const g of this.g) { g.x = x; g.y = y; } this.p = { x, y }; }
+  off() { this.p = null; }
+  get awake() { return !!this.p || this.g.some(g => Math.abs(g.a) > .01 || Math.abs(g.v) > .01); }
+  step(now) {
+    let left = clamp(now - (this.last || now), 0, .1); this.last = now;
+    while (left > 0) {
+      const dt = Math.min(left, 1 / 120); left -= dt;
+      for (const g of this.g) {
+        const pull = g.pull * (this.p ? 1.6 : .45);
+        g.v += ((this.p ? 1 : 0) - g.a) * pull * dt - g.v * 1.1 * Math.sqrt(pull) * dt; g.a += g.v * dt;
+        if (this.p) { const k = 1 - Math.exp(-g.follow * dt); g.x += (this.p.x - g.x) * k; g.y += (this.p.y - g.y) * k; }
+      }
+    }
+    return this.g;
+  }
+}
+const P = { x: 0, y: 0, l: 0 };
+function push(o, reach, hole, loose) {
+  const dx = P.x - o.x, dy = P.y - o.y, away = Math.max(Math.hypot(dx, dy), .01);
+  if (away >= reach) return;
+  const near = 1 - away / reach, h = hole * (.8 + .5 * loose), ring = h + (reach - h) * Math.pow(away / reach, 1.9);
+  const m = o.a > 0 ? away + (ring - away) * o.a : away * (1 + o.a * near);
+  P.x = o.x + dx / away * m; P.y = o.y + dy / away * m; P.l = Math.min(P.l * (1 + 1.6 * Math.max(o.a, 0) * near), 1);
+}
+
+// ---- The corner dust (PixelDust.swift)
+class Corner {
+  constructor(c, count, size) {
+    this.c = c; this.size = size; const r = random(0xD057);
+    this.d = Array.from({ length: count }, () => { const a = r(), lobes = .78 + .13 * Math.sin(a * 9 + 1) + .09 * Math.sin(a * 23), an = Math.PI / 2 * (1 + a);
+      return { cx: Math.cos(an), cy: Math.sin(an), s: r(), st: lobes * (.8 + .4 * r()), sp: .7 + .6 * r(), ph: r() * 6.283, z: .55 + .65 * r() * r(), l: .4 + .6 * r() }; });
+  }
+  draw(t, touch) {
+    const [w, h, reach, inset, dot] = this.size(), x = fit(this.c, w, h), open = touch?.awake ? touch.g : null, buckets = Array.from({ length: 60 }, () => []);
+    this.d.forEach((d, n) => {
+      const p = (d.s + t / 300 * d.sp) % 1, far = inset + Math.pow(p, 2.1) * reach * d.st;
+      P.x = w + d.cx * far + Math.sin(t * .21 * d.sp + d.ph) * 3 * p; P.y = d.cy * far + Math.cos(t * .17 * d.sp + d.ph * 1.7) * 3 * p;
+      P.l = d.l * Math.min(p * 12, 1) * Math.pow(1 - p, 1.15);
+      if (P.l <= .02) return;
+      if (open) push(open[n % 7], 128, 52, d.l);
+      buckets[Math.floor(clamp(1 - far / (reach * .575), 0, .999) * 10) * 6 + Math.min(Math.floor(P.l * 6), 5)].push(P.x, P.y, d.z * dot);
+    });
+    buckets.forEach((b, i) => { if (!b.length) return; x.fillStyle = `rgba(${ramp(Math.floor(i / 6) / 9)},${(i % 6 + .6) / 6 * .95})`; for (let j = 0; j < b.length; j += 3) x.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); });
+  }
+}
+// ---- Dust and glare inside the main buttons (LivingFace.swift)
+const faceDots = (() => { const r = random(0xB077); return Array.from({ length: 900 }, () => ({ a: r(), d: r(), sp: .7 + .6 * r(), ph: r() * 6.283, z: .7 + .8 * r() * r(), l: .35 + .65 * r() })); })();
+class Face {
+  constructor(c) {
+    this.c = c; this.t = new Touch(); const b = c.parentElement, at = e => { const r = c.getBoundingClientRect(); this.t.at(e.clientX - r.left, e.clientY - r.top); };
+    b.addEventListener('pointermove', at); b.addEventListener('pointerdown', at); for (const e of ['pointerleave', 'pointercancel', 'pointerup']) b.addEventListener(e, () => this.t.off());
+  }
+  draw(t, now) {
+    const w = this.c.clientWidth, h = this.c.clientHeight; if (!w) return;
+    const x = fit(this.c, w, h), open = this.t.awake ? this.t.step(now) : null; let glare = null;
+    const g = t % 12 / 2.2; if (t && g < 1) { const o = 40 + h * .45; glare = -o + (w + 2 * o) * g * g * (3 - 2 * g);
+      const gr = x.createLinearGradient(glare - 38, h / 2 - 16, glare + 38, h / 2 + 16); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }
+    const buckets = [[], [], [], [], [], []];
+    faceDots.forEach((d, n) => {
+      const p = 1 - (d.a + t / 60 * d.sp) % 1, far = Math.pow(p, 1.7);
+      P.x = w * (1 - far) + Math.sin(t * .5 * d.sp + d.ph) * 2; P.y = h * Math.pow(d.d, 1 + .9 * (1 - far)) + Math.cos(t * .6 * d.sp + d.ph * 1.7) * 3;
+      P.l = d.l * Math.min(p * 14, 1) * Math.min((1 - p) * 8, 1) * (1 - .55 * far);
+      if (open) { const home = P.y, e = 1.5 + 9 * d.a * d.a; push(open[n % 7], 96, 34, d.l); P.y = clamp(P.y, Math.min(home, e), Math.max(home, h - e - d.z)); }
+      if (glare !== null) P.l = Math.min(P.l + .35 * Math.max(1 - Math.abs(P.x - glare - (h / 2 - P.y) * .9) / 34, 0), 1);
+      if (P.l > .03) buckets[Math.min(Math.floor(P.l * 6), 5)].push(P.x, P.y, d.z);
+    });
+    buckets.forEach((b, i) => { x.fillStyle = `rgba(255,255,255,${(i + .6) / 6})`; for (let j = 0; j < b.length; j += 3) x.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); });
+  }
+}
+// ---- The listening wave (GradientWave.swift)
+const waveDots = (() => { const r = random(0x5EED); return Array.from({ length: 1300 }, (_, i) => ({ x: r(), v: r(), l: .35 + .65 * r() * r(), z: .45 + .55 * r(), k: i % 3 ? 0 : 1 })); })();
+function wave(c, t, voice) {
+  const w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  const x = fit(c, w, h), mid = h / 2, ph = t * 1.4;
+  const amp = u => (mid - 2) * (.18 + .82 * voice(t - Math.abs(u - .5) * 1.2));
+  const edge = (u, k) => { const a = k === 0 ? Math.sin(u * 3.8 + ph * 1.3) * .75 + Math.sin(u * 6.5 - ph * .9) * .25 : k === 1 ? -Math.sin(u * 3.2 + ph * .9 + .9) * .9 : k === 2 ? Math.sin(u * 4.6 - ph * 1.5 + .8) * .85 : -Math.sin(u * 2.6 - ph + .2) * .6; return a * (.35 + .65 * Math.sin(Math.PI * clamp(u))) * amp(u); };
+  const fade = u => Math.min(1, Math.min(u, 1 - u) / .22), cols = Array.from({ length: 16 }, (_, i) => `rgb(${ramp(clamp((i / 15 - .2) / .55))})`);
+  for (const d of waveDots) { const a = edge(d.x, d.k * 2), b = edge(d.x, d.k * 2 + 1); x.globalAlpha = d.l * fade(d.x) * (1 - Math.min(Math.abs(a - b) / (mid * 2.2), .5)); x.fillStyle = cols[Math.floor(d.x * 15.99)]; x.fillRect(d.x * w, mid + a + (b - a) * d.v, d.z, d.z); }
+  for (let i = 0; i < 48; i++) { const a = i / 48, b = (i + 1) / 48, gap = Math.min(Math.abs(edge(a, 0) - edge(a, 1)) / (amp(a) * .9), 1); x.globalAlpha = fade((a + b) / 2) * (.12 + .88 * (1 - gap)); x.strokeStyle = cols[Math.floor(a * 16)]; x.beginPath(); x.moveTo(a * w, mid + edge(a, 0)); x.lineTo(b * w, mid + edge(b, 0)); x.stroke(); }
+  x.globalAlpha = 1;
+}
+
+// ---- What each scene says
+const EN = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
+const ES = 'O sea, este, el jueves, pues, como a las diez yo llamo a Mónica, eh, por lo del presupuesto, ¿no?';
+const spoken = s => { let at = .5; return s.split(' ').map(w => { const o = { w, at }; at += .15 + (/[,?]$/.test(w) ? .16 : 0); return o; }); };
+const talk = { en: spoken(EN), es: spoken(ES) }, HOP = 1.6;   // seconds before Speak is tapped
+const set = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
+function state(el, s, tap) { if (el.dataset.s !== s) el.dataset.s = s; el.classList.toggle('tall', s === 'hear'); el.classList.toggle('tap', !!tap); }
+function field(el, on) { const c = $('.compose', el), f = $('[data-field]', el); f.dataset.full ??= f.textContent || ''; set(f, on ? f.dataset.full : ''); c.classList.toggle('full', on); }
+function listen(el, words, t, name) {   // t counts from the tap
+  set($('[data-live]', el), words.filter(w => w.at <= t).map(w => w.w).join(' ') || (name === 'Español' ? 'Di algo…' : 'Say something…'));
+  set($('[data-clock]', el), `${name} · 0:0${Math.floor(clamp(t, 0, 9))}`);
+  const now = words.at(-1).at, voice = u => u > .4 && u < now + .2 ? clamp(.5 + .32 * Math.sin(u * 13) + .22 * Math.sin(u * 23)) : 0;
+  wave($('[data-wave]', el), t, voice);
+}
+function whole(el, t, words, name, loop) {   // tap, talk, shorten, land
+  const end = words.at(-1).at + .7; if (loop) t %= HOP + end + 1.3 + 5;
+  const u = t - HOP;
+  if (u < 0) { state(el, 'idle', t > HOP - .25); field(el, false); }
+  else if (u < end) { state(el, 'hear', u > end - .22); field(el, false); listen(el, words, u, name); }
+  else if (u < end + 1.3) { state(el, 'busy'); field(el, false); }
+  else { state(el, u < end + 3.3 ? 'done' : 'idle'); field(el, true); }
+}
+const play = {
+  hero: (el, t) => whole(el, t, talk.en, 'English', true),
+  es: (el, t) => whole(el, t, talk.es, 'Español', true),
+  problem: (el, t) => $('.pop', el).classList.toggle('in', t > 1.4),
+  speak: (el, t) => { const len = talk.en.at(-1).at + 1.6, u = t % (len + .9) - .9; u < 0 ? state(el, 'idle', u > -.25) : (state(el, 'hear'), listen(el, talk.en, u, 'English')); },
+  short: (el, t) => { state(el, t < .5 ? 'hear' : t < 1.7 ? 'busy' : t < 4 ? 'done' : 'idle', t > .2 && t < .5); if (t < .5) listen(el, talk.en, 9, 'English'); field(el, t >= 1.7); },
+  learn: (el, t) => $$('.chips span', el).forEach((c, i) => c.classList.toggle('in', t > .4 + i * .35)),
+};
+// Reduced motion: every scene shows its finished state.
+const finished = { hero: 13, es: 11.2, problem: 9, speak: 5, short: 9, learn: 9 };
+
+// ---- One shared phone on desktop, one per chapter on a phone
+const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), seen: false, start: 0 }));
+const stage = $('.stage .screen'); let active = null;
+function arrange() { for (const c of chapters) (wide.matches ? stage : c.home).append(c.el); choose(); }
+function choose() {
+  const mid = innerHeight * .55; let best = null, dist = 1e9;
+  for (const c of chapters) {
+    const r = c.ch.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < dist) { dist = d; best = c; }
+    if (!wide.matches) { const b = c.home.getBoundingClientRect(), v = b.bottom > 120 && b.top < innerHeight - 120; if (v && !c.seen) c.start = 0; c.seen = v; }
+  }
+  if (wide.matches) for (const c of chapters) { const on = c === best; if (on && !c.seen) c.start = 0; c.seen = on; }
+  active = best;
+  for (const c of chapters) { c.ch.classList.toggle('on', wide.matches ? c === best : c.seen); c.el.classList.toggle('on', c === best); }
+}
+if (chapters.length) { addEventListener('scroll', choose, { passive: true }); addEventListener('resize', () => { choose(); still(); }); wide.onchange = () => { arrange(); still(); }; arrange(); }
+
+// ---- The logo writes itself at the end: a rush, then it slows down, then the period (LogoWriting)
+const pen = $('.write'), lengths = [259, 737, 216, 4172, 453], total = 5837; let penStart = 0, penSeen = false;
+function write(t) {
+  let ink = (1 - Math.pow(1 - clamp((t - .2) / 2.3), 3)) * total;
+  $$('path', pen).forEach((p, i) => { const k = clamp(ink / lengths[i]); ink -= lengths[i]; p.style.strokeDashoffset = 1 - k; p.style.opacity = k > .001 ? 1 : 0; });
+  const y = clamp((t - 2.4) / .4) - 1; $('circle', pen).setAttribute('r', t < 2.4 ? 0 : 12 * (1 + 2.7 * y * y * y + 1.7 * y * y));
+}
+if (pen) new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting && !penSeen) { penSeen = true; penStart = 0; } } }, { threshold: .6 }).observe(pen);
+
+// ---- Pointer on the corner dust. It only watches, so nothing gets in the way of scrolling.
+const dust = $('#dust'), far = () => clamp(innerWidth * .56, 330, 820), touch = new Touch();
+const corner = new Corner(dust, innerWidth > 900 ? 11000 : 6000, () => { const r = far(); return [Math.min(innerWidth, r * 1.15), r * 1.15, r, 6, innerWidth > 900 ? 1.25 : 1]; });
+const near = (x, y) => { const c = dust.getBoundingClientRect(); if (Math.hypot(innerWidth - x, y) < far() * .8) touch.at(x - c.left, y); else touch.off(); };
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') near(e.clientX, e.clientY); }, { passive: true });
+document.addEventListener('pointerleave', () => touch.off());
+for (const e of ['touchstart', 'touchmove']) addEventListener(e, v => near(v.touches[0].clientX, v.touches[0].clientY), { passive: true });
+for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => touch.off());
+const inner = $('[data-corner]'), small = inner && new Corner(inner, 3400, () => { const u = inner.clientWidth / 393; return [inner.clientWidth, inner.clientHeight, 400 * u, 14 * u, 1]; });
+const faces = $$('[data-face]').map(c => new Face(c)), shown = e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; };
+
+// ---- One clock for everything
+let odd = 0;
+function frame(ms) {
+  const now = ms / 1000, still = calm.matches; if (still) return;
+  odd ^= 1;
+  if (touch.awake || odd) { if (touch.awake) touch.step(now); corner.draw(now, touch); }
+  for (const f of faces) if ((odd || f.t.awake) && shown(f.c)) f.draw(now, now);
+  for (const c of chapters) if (c.seen) { c.start ||= now; play[c.id](c.el, now - c.start); if (c.id === 'learn' && odd) small.draw(now); }
+  if (pen && penSeen && now - (penStart ||= now) < 3.2) write(now - penStart); else if (pen && !penSeen) write(0);
+  requestAnimationFrame(frame);
+}
+function still() {   // draw everything once: reduced motion, theme changes, resizes
+  corner.draw(0); for (const f of faces) f.draw(0, 0); if (small) small.draw(0);
+  if (!calm.matches) return;
+  for (const c of chapters) play[c.id](c.el, finished[c.id]); if (pen) write(9);
+}
+still(); requestAnimationFrame(frame);
+
+// ---- Contact: say what it's about, so it's easy to sort
+const form = $('#form');
+if (form && new URLSearchParams(location.search).get('about') === 'launch') form.src = form.src.replace(/entry\.839337160=.*$/, 'entry.839337160=' + encodeURIComponent('Ramblr: tell me when it’s out.'));
+})();
