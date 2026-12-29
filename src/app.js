@@ -141,6 +141,56 @@ function wave(c, t, voice) {
   x.globalAlpha = 1;
 }
 
+// ---- The way back, made of the wave's dots: an arrow, then the open apps, then yours (SwipeUpHint.swift)
+const swipe = (() => {
+  const r = random(0x5317), W = 62, H = 106, R = 11, dots = [], ease = (t, a, b) => { const p = clamp((t - a) / (b - a)); return p * p * (3 - 2 * p); };
+  const inside = (x, y, w, h, q) => { const dx = Math.max(Math.abs(x) - (w - q), 0), dy = Math.max(Math.abs(y) - (h - q), 0); return dx * dx + dy * dy <= q * q; };
+  const rim = () => {
+    const sx = W - 2 * R, sy = H - 2 * R, arc = Math.PI / 2 * R; let d = r() * (2 * sx + 2 * sy + 4 * arc);
+    if (d < 2 * sx) return [d % sx - sx / 2, d < sx ? 0 : H]; d -= 2 * sx;
+    if (d < 2 * sy) return [d < sy ? -W / 2 : W / 2, R + d % sy]; d -= 2 * sy;
+    const a = d / (4 * arc) * 6.283, c = Math.cos(a), s = Math.sin(a); return [(c < 0 ? -1 : 1) * sx / 2 + c * R, H / 2 + (s < 0 ? -1 : 1) * sy / 2 + s * R];
+  };
+  for (let page = 0; page < 3; page++) {
+    const add = (x, y, l) => dots.push({ page, x, y, head: r() < .42 ? (r() < .5 ? -1 : 1) : 0, side: (r() + r() + r() - 1.5) / 1.5 * 7, a: r(), go: .5 * r(), ph: r() * 6.283, z: .55 + .6 * r(), l });
+    for (let i = 0; i < 520; i++) { const [x, y] = rim(); add(x + (r() - .5) * 1.6, y + (r() - .5) * 1.6, .5 + .45 * r()); }
+    for (let i = 0; i < 360; i++) { const x = (r() - .5) * W, y = r() * H; if (inside(x, y - H / 2, W / 2, H / 2, R)) add(x, y, .12 + .3 * r() * r()); }
+    [34, 25, 30].forEach((n, row) => { for (let i = 0; i < n * 3; i++) add(-17 + r() * n, H - 18 - row * 11 - r() * 3.6, .45 + .4 * r()); });
+  }
+  const sparks = Array.from({ length: 260 }, () => ({ s: r() - .5, o: r(), up: 26 + 60 * r() * r(), ph: r() * 6.283, z: .6 + .7 * r(), l: .35 + .65 * r(), laps: 3 + Math.floor(r() * 3) }));
+  const steps = [[0, 2.8], [2.8, 4.9], [4.9, 7.2]], length = 7.2;
+  return { length, draw(el, t) {
+    $$('.steps b', el).forEach((b, i) => b.style.opacity = ease(t, steps[i][0], steps[i][0] + .3) * (1 - ease(t, steps[i][1] - .3, steps[i][1])));
+    const c = $('[data-swipe]', el), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    const u = w / 393, x2 = fit(c, w, h), floor = h / u, mid = 196.5, barTop = floor - 15, ground = floor - 58, bar = 134, buckets = Array.from({ length: 40 }, () => []);
+    const put = (x, y, z, l) => { if (l > .03) buckets[Math.floor(clamp((x - mid) / 190 + .5, 0, .999) * 8) * 5 + Math.min(Math.floor(l * 5), 4)].push(x * u, y * u, Math.max(z * u, .6)); };
+    const rise = ease(t, .1, 1.3), slide = ease(t, 3.6, 4.7), pick = ease(t, 5, 5.4), leave = ease(t, 6, 6.9), trail = 30 * Math.sin(slide * Math.PI);
+    for (const s of sparks) { const p = (t / length * s.laps + s.o) % 1; put(mid + s.s * bar * (1 - .35 * p) + Math.sin(p * 5 + s.ph) * 4 * p, barTop - s.up * p, s.z, s.l * Math.min(p * 8, 1) * (1 - p) * (1 - p)); }
+    const pages = [0, 1, 2].map(i => {
+      const back = i - slide; let x = back >= 0 ? -46 * back : -84 * back, k = 1 - .09 * Math.max(back, 0), y = ground - .5 * H * (1 - k), l = back >= 0 ? 1 - .36 * Math.min(back, 2) : 1 + .45 * back;
+      if (i === 1) { k *= 1 + .05 * pick + .24 * leave; y += 12 * leave; l += .35 * pick; } else { l *= 1 - .4 * pick; x *= 1 + .25 * leave; }
+      return { x: mid + x, y, k, l: l * (1 - leave) };
+    });
+    const covered = (page, x, y) => { for (let i = 0; i < page; i++) { const q = pages[i]; if (inside(x - q.x, y - (q.y - H / 2 * q.k), W / 2 * q.k, H / 2 * q.k, R * q.k)) return true; } return false; };
+    const foot = barTop - 14, tip = foot - 22 - 112 * rise + Math.sin(t * 2.4) * 1.5 * rise;
+    for (const d of dots) {
+      const p = clamp((t - 2.1 - d.go) / .9), e = p * p * (3 - 2 * p); let x = 0, y = 0, l = 0;
+      if (p < 1) {
+        if (!d.head) { const v = (d.a + t * .45) % 1; x = mid + d.side * (1 + 2.5 * (1 - rise)) * (1.25 - .25 * v) + Math.sin(v * 7 + t * 2 + d.ph * .2) * 1.2; y = foot + (tip + 4 - foot) * v; l = .85 * Math.min(v * 2.2, 1) * Math.min((1 - v) * 12, 1); }
+        else { const far = d.a * 34, s = Math.SQRT1_2; x = mid + d.head * (far * s + d.side * .8 * s) * (1 + .4 * (1 - rise)); y = tip + far * s - d.side * .8 * s; l = .85; }
+        l *= (.55 + .45 * d.l) * ease(t, .1, .7);
+      }
+      if (p > 0) {
+        const q = pages[d.page], sway = Math.sin(p * Math.PI);
+        x = x * (1 - e) + (q.x + d.x * q.k - trail * d.a ** 4) * e + sway * Math.sin(p * 5 + d.ph) * 9; y = y * (1 - e) + (q.y - d.y * q.k) * e + sway * Math.cos(p * 4 + d.ph) * 6;
+        l = p > .75 && covered(d.page, x, y) ? 0 : l * (1 - e) + Math.min(d.l * q.l, 1) * e;
+      }
+      put(x, y, d.z * (d.page === 1 ? 1 + .2 * pick : 1), l);
+    }
+    buckets.forEach((b, i) => { if (!b.length) return; x2.fillStyle = `rgba(${ramp(Math.floor(i / 5) / 7)},${(i % 5 + .7) / 5})`; for (let j = 0; j < b.length; j += 3) x2.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); });
+  } };
+})();
+
 // ---- What each scene says
 const EN = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
 const DAVE = $('.wall .me')?.textContent || EN;   // the long one, straight from the page
@@ -159,9 +209,14 @@ function listen(el, words, t, name) {   // t counts from the tap
   const now = words.at(-1).at, voice = u => u > .4 && u < now + .2 ? clamp(.5 + .32 * Math.sin(u * 13) + .22 * Math.sin(u * 23)) : 0;
   wave($('[data-wave]', el), t, voice);
 }
-function whole(el, t, words, name, loop) {   // tap, talk, shorten, land
-  const end = words.at(-1).at + .7; if (loop) t %= HOP + end + 1.3 + 5;
-  const u = t - HOP;
+const BACK = 5.4;   // the visit to Ramblr's own screen, a bit faster than in the app
+function whole(el, t, words, name, loop, visit = 0) {   // tap, talk, shorten, land
+  const end = words.at(-1).at + .7; if (loop) t %= HOP + visit + end + 1.3 + 5;
+  if (visit) {
+    const v = t - HOP, on = v >= 0 && v < visit; $('.hop', el).classList.toggle('in', on);
+    if (v >= 0 && v < visit + .4) { swipe.draw(el, Math.min(v / visit, 1) * (swipe.length - .01)); wave($('.ear', el), v, u => clamp(.22 + .14 * Math.sin(u * 7) + .08 * Math.sin(u * 17))); }
+  }
+  const u = t < HOP ? t - HOP : Math.max(t - HOP - visit, 0);
   if (u < 0) { state(el, 'idle', t > HOP - .25); field(el, false); }
   else if (u < end) { state(el, 'hear', u > end - .22); field(el, false); listen(el, words, u, name); }
   else if (u < end + 1.3) { state(el, 'busy'); field(el, false); }
@@ -171,12 +226,12 @@ const play = {
   hero: (el, t) => whole(el, t, talk.dave, 'English', true),
   es: (el, t) => whole(el, t, talk.es, 'Español', true),
   problem: (el, t) => $('.pop', el).classList.toggle('in', t > 1.4),
-  how: (el, t) => whole(el, t, talk.en, 'English', true),
+  how: (el, t) => whole(el, t, talk.en, 'English', true, BACK),
   learn: (el, t) => $$('.chips span', el).forEach((c, i) => c.classList.toggle('in', t > .4 + i * .35)),
 };
 // Reduced motion: every scene shows its finished state.
 const end = w => HOP + w.at(-1).at + 5;
-const finished = { hero: end(talk.dave), how: end(talk.en), es: end(talk.es), problem: 9, learn: 9 };
+const finished = { hero: end(talk.dave), how: end(talk.en) + BACK, es: end(talk.es), problem: 9, learn: 9 };
 
 // ---- One shared phone on desktop, one per chapter on a phone
 const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), solo: ch.classList.contains('solo'), seen: false, start: 0 }));

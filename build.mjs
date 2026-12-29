@@ -45,15 +45,17 @@ const keyboard = es => `<div class="kb"><div class="bar">
 <div class="busy">${es ? 'Recortando…' : 'Shortening…'}</div>
 <div class="hear"><p class="stat"><span data-clock>${es ? 'Español' : 'English'} · 0:00</span><canvas data-wave></canvas></p><div class="live"><span class="x">${I.x}</span><p><span data-live></span></p><span class="ok">${I.check}</span></div></div>
 </div><div class="keys"><div>${k('qwertyuiop')}</div><div>${k('asdfghjkl')}</div><div><i class="w">${I.shift}</i>${k('zxcvbnm')}<i class="w">${I.del}</i></div><div><i class="n">123</i><i class="sp"></i><i class="n">${I.ret}</i></div></div><div class="sys">${I.globe}${I.mic}</div></div>`;
-const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message', room = 84, cls = '' }) => `<div class="scene chat ${cls}" style="--room:${room}" data-scene="${id}" data-s="${s}">${status}
+const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message', room = 84, cls = '', extra = '' }) => `<div class="scene chat ${cls}" style="--room:${room}" data-scene="${id}" data-s="${s}">${status}
 <div class="who"><b>${who[0]}</b>${who}</div><div class="thread">${bubs}</div>
-<div class="compose${text ? ' full' : ''}"><i>+</i><div class="input"><span data-field data-ph="${ph}">${text}</span><b class="send">${I.up}</b></div></div>${keyboard(es)}</div>`;
+<div class="compose${text ? ' full' : ''}"><i>+</i><div class="input"><span data-field data-ph="${ph}">${text}</span><b class="send">${I.up}</b></div></div>${keyboard(es)}${extra}</div>`;
 
 const SHORT = 'Can we move the call to Thursday? Wednesday is packed for me.';
 // The proof. SAID went through Ramblr's own server on Dec 28, 2026 and GOT is exactly what came back. The counts are counted, not typed.
 const SAID = `Hey Dave, so, um, sorry, this is gonna be long. So I was making coffee this morning and [the floor by the sink was wet again], and at first I thought it was the dog, because, you know, he gets water everywhere, but no, [it’s the pipe, the same one you fixed like two weeks ago]. And I put a bucket under it, and [it was full by lunch], so it’s, like, a lot. Anyway, my parents get here Friday, and I still have to clean the whole house, so I was thinking, [could you maybe come by Thursday]? Oh wait, no, Thursday I’m at work until four, so, uh, [after four]. And [if it needs a new part just get it], that’s fine, just [tell me how much it is first], okay? Okay, sorry, thank you, bye.`;
 const GOT = 'Hey Dave, the pipe under the sink is leaking again, the same one you fixed two weeks ago. The bucket was full by lunch. Could you come by Thursday after 4? If it needs a new part, go ahead and get it, but tell me the cost first. Thanks.';
 const plain = SAID.replace(/[[\]]/g, ''), kept = SAID.replace(/\[/g, '<mark>').replace(/\]/g, '</mark>'), count = t => t.trim().split(/\s+/).length;
+// Ramblr's own screen, the first time you tap Speak: it shows you the way back (SwipeUpHint.swift).
+const hop = `<div class="hop">${status}<em>◀ Messages</em><p class="back">${svg('<path d="M20 20L5 5M5 15V5h10"/>', 3)}Tap the app name to go back</p><canvas class="ear"></canvas><h4>Now go back and keep talking</h4><p class="steps"><b>Swipe up and hold</b><b>Swipe right to your app</b><b>Tap it and keep talking</b></p><canvas data-swipe></canvas><u></u></div>`;
 const dave = '<p class="bub">Hey! How’s that pipe holding up?</p>';
 const ask = '<p class="bub">Still good for the call Wednesday?</p>';
 const home = `<div class="scene home" data-scene="learn">${status}<canvas data-corner></canvas><div class="mk">${mark()}</div><div class="cards">
@@ -63,7 +65,7 @@ const home = `<div class="scene home" data-scene="learn">${status}<canvas data-c
 const scenes = {
   hero: chat('hero', { who: 'Dave', bubs: dave, s: 'done', text: GOT, room: 210 }),
   problem: chat('problem', { who: 'Dave', cls: 'wall', bubs: `<p class="bub me">${plain}</p><p class="bub pop">Sorry, so what day?</p>` }),
-  how: chat('how', { who: 'Jess', bubs: ask, s: 'done', text: SHORT }),
+  how: chat('how', { who: 'Jess', bubs: ask, s: 'done', text: SHORT, extra: hop }),
   es: chat('es', { who: 'Leo', bubs: '<p class="bub">¿Quién llama a Mónica?</p>', es: true, s: 'done', text: 'Yo llamo a Mónica el jueves a las 10 por lo del presupuesto.', ph: 'Mensaje' }),
   learn: home,
 };
@@ -71,7 +73,7 @@ const phone = inner => `<div class="phone"><div class="screen">${inner}</div></d
 const chapter = (id, copy, attr = '', cls = '') => `<section class="chapter${cls}" data-chapter="${id}"${attr}><div class="copy">${copy}</div><div class="crop${id === 'learn' ? ' top' : ''}" role="img" aria-label="${ALT[id]}">${phone(scenes[id])}</div></section>`;
 const ALT = {
   hero: 'Ramblr keyboard turning a long spoken message into a short text', problem: 'A wall of dictated text in a chat, and a confused reply',
-  how: 'Ramblr keyboard: Speak, live words, then the short version in the message field',
+  how: 'Tapping Speak opens Ramblr, which shows how to switch back. Then live words on the keyboard, and the short version in the message field',
   es: 'Ramblr keyboard in Spanish', learn: 'Ramblr home screen with a personal dictionary',
 };
 
@@ -83,7 +85,7 @@ const FAQ = [
   ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
   ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
   ['Could it change what I meant?', 'It’s told to keep names, numbers, dates and addresses the way you said them. It’s still AI, so give it a quick read before you send.'],
-  ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and you go back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
+  ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and shows you how to swipe back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
 ];
 const strip = h => h.replace(/<\/p><p>/g, ' ').replace(/<[^>]+>/g, '');
 
@@ -126,7 +128,7 @@ page({
 <section class="band proof"><h2><span>${count(plain)} words in.</span> <span>${count(GOT)} out.</span></h2><div class="pair"><div><h3>What you say</h3><p>${kept}</p></div><div><h3>What Dave gets</h3><p>${GOT}</p></div></div><p class="small">The short one is Ramblr’s, word for word.</p></section>
 <div class="story"><div>
 ${chapter('problem', `<h2>The iPhone’s own mic keeps all of it.</h2><p>It writes down what you said, the way you said it. Then Dave has to dig for the part that’s for him. Send a voice note and he has to listen to the whole thing.</p>`)}
-${chapter('how', `<h2><span>Tap Speak.</span> <span>Say it all.</span> <span>Tap the check.</span></h2><p>The short version lands in your message, in the app you’re already in. You read it, then you send it. Ramblr never sends anything for you.</p>`, ' id="how"')}
+${chapter('how', `<h2><span>Tap Speak.</span> <span>Say it all.</span> <span>Tap the check.</span></h2><p>The first time, Ramblr opens for a moment and shows you the way back. Then keep talking. The short version lands in your message, in the app you’re already in. You read it, then you send it. Ramblr never sends anything for you.</p>`, ' id="how"')}
 ${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So you read Ramblr a few lines, and the words it misses go in your own dictionary. When a name comes out wrong, say it, fix the spelling, and Ramblr keeps both.</p><p><a href="#accent">Does it train on my voice?</a></p>`)}
 ${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It’s one language per message for now, so no mixing mid sentence.</p>`)}
 </div><div aria-hidden="true"><div class="stage">${phone('')}</div></div></div>

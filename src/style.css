@@ -138,6 +138,20 @@ h1 i{font-style:normal;color:var(--accent-ink)}
 .tabs{position:absolute;z-index:2;inset:auto auto calc(var(--u)*28) 50%;transform:translateX(-50%);display:flex;gap:calc(var(--u)*36);padding:calc(var(--u)*10) calc(var(--u)*40);border-radius:99px;background:color-mix(in srgb,var(--tile) 80%,transparent);font-size:calc(var(--u)*10);font-weight:600;text-align:center}
 .tabs svg{width:calc(var(--u)*24);margin:0 auto calc(var(--u)*4)}.tabs b{color:var(--accent-ink);font-weight:600}
 
+/* Ramblr's own screen, on the way back to your message */
+.hop{position:absolute;z-index:6;inset:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--t1);font-family:Poppins,sans-serif;opacity:0;transform:scale(.94);transition:opacity .3s,transform .3s;text-align:center;overflow:hidden}
+.hop.in{opacity:1;transform:none}
+.hop::after{content:"";position:absolute;inset:auto -10% -12%;height:26%;border-radius:50%;background:var(--accent);filter:blur(calc(var(--u)*56));opacity:.3}
+.hop em{position:absolute;z-index:5;left:calc(var(--u)*40);top:calc(var(--u)*46);font:500 calc(var(--u)*12)/1 -apple-system,system-ui,sans-serif}
+.hop .back{position:absolute;left:calc(var(--u)*28);top:calc(var(--u)*76);display:flex;align-items:center;gap:calc(var(--u)*8);font-weight:600;font-size:calc(var(--u)*15);color:var(--t1)}
+.hop .back svg{width:calc(var(--u)*22);color:var(--accent-ink)}
+.hop h4{position:absolute;inset:38% calc(var(--u)*32) auto;font:400 calc(var(--u)*28)/1.15 Castoro,serif;text-wrap:balance}
+.hop .steps{position:absolute;inset:auto 0 calc(var(--u)*202);height:calc(var(--u)*24);color:var(--t1)}
+.hop .steps b{position:absolute;inset:0;opacity:0;font-weight:600;font-size:calc(var(--u)*17)}
+.hop .ear{position:absolute;left:50%;top:29%;width:calc(var(--u)*200);height:calc(var(--u)*48);margin-left:calc(var(--u)*-100)}
+.hop [data-swipe]{position:absolute;z-index:1;left:0;bottom:0;width:100%;height:calc(var(--u)*194)}
+.hop u{position:absolute;z-index:2;left:50%;bottom:calc(var(--u)*8);width:calc(var(--u)*139);height:calc(var(--u)*5);margin-left:calc(var(--u)*-69.5);border-radius:99px;background:var(--t1)}
+
 h2 span{display:inline-block}
 /* The proof: what goes in, what comes out */
 .proof h2{text-align:center;font-size:clamp(48px,7vw,88px)!important;line-height:1!important}
