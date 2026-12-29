@@ -143,15 +143,19 @@ function wave(c, t, voice) {
 
 // ---- What each scene says
 const EN = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
+const DAVE = $('.wall .me')?.textContent || EN;   // the long one, straight from the page
 const ES = 'O sea, este, el jueves, pues, como a las diez yo llamo a Mónica, eh, por lo del presupuesto, ¿no?';
 const spoken = s => { let at = .5; return s.split(' ').map(w => { const o = { w, at }; at += .15 + (/[,?]$/.test(w) ? .16 : 0); return o; }); };
-const talk = { en: spoken(EN), es: spoken(ES) }, HOP = 1.6;   // seconds before Speak is tapped
+// A minute of talking, sped up once you've seen how it works. The clock keeps the true time.
+const fast = s => { let at = .5; return s.split(' ').map((w, i) => { const o = { w, at, clock: i * .4 }; at += Math.max(.16 - i * .006, .035); return o; }); };
+const talk = { en: spoken(EN), es: spoken(ES), dave: fast(DAVE) }, HOP = 1.6;   // seconds before Speak is tapped
 const set = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
 function state(el, s, tap) { if (el.dataset.s !== s) el.dataset.s = s; el.classList.toggle('tall', s === 'hear'); el.classList.toggle('tap', !!tap); }
 function field(el, on) { const c = $('.compose', el), f = $('[data-field]', el); f.dataset.full ??= f.textContent || ''; set(f, on ? f.dataset.full : ''); c.classList.toggle('full', on); }
 function listen(el, words, t, name) {   // t counts from the tap
-  set($('[data-live]', el), words.filter(w => w.at <= t).map(w => w.w).join(' ') || (name === 'Español' ? 'Di algo…' : 'Say something…'));
-  set($('[data-clock]', el), `${name} · 0:0${Math.floor(clamp(t, 0, 9))}`);
+  const heard = words.filter(w => w.at <= t), said = heard.at(-1)?.clock ?? clamp(t, 0, 9);
+  set($('[data-live]', el), heard.slice(-14).map(w => w.w).join(' ') || (name === 'Español' ? 'Di algo…' : 'Say something…'));
+  set($('[data-clock]', el), `${name} · 0:${String(Math.floor(said)).padStart(2, '0')}`);
   const now = words.at(-1).at, voice = u => u > .4 && u < now + .2 ? clamp(.5 + .32 * Math.sin(u * 13) + .22 * Math.sin(u * 23)) : 0;
   wave($('[data-wave]', el), t, voice);
 }
@@ -164,29 +168,29 @@ function whole(el, t, words, name, loop) {   // tap, talk, shorten, land
   else { state(el, u < end + 3.3 ? 'done' : 'idle'); field(el, true); }
 }
 const play = {
-  hero: (el, t) => whole(el, t, talk.en, 'English', true),
+  hero: (el, t) => whole(el, t, talk.dave, 'English', true),
   es: (el, t) => whole(el, t, talk.es, 'Español', true),
   problem: (el, t) => $('.pop', el).classList.toggle('in', t > 1.4),
-  speak: (el, t) => { const len = talk.en.at(-1).at + 1.6, u = t % (len + .9) - .9; u < 0 ? state(el, 'idle', u > -.25) : (state(el, 'hear'), listen(el, talk.en, u, 'English')); },
-  short: (el, t) => { state(el, t < .5 ? 'hear' : t < 1.7 ? 'busy' : t < 4 ? 'done' : 'idle', t > .2 && t < .5); if (t < .5) listen(el, talk.en, 9, 'English'); field(el, t >= 1.7); },
+  how: (el, t) => whole(el, t, talk.en, 'English', true),
   learn: (el, t) => $$('.chips span', el).forEach((c, i) => c.classList.toggle('in', t > .4 + i * .35)),
 };
 // Reduced motion: every scene shows its finished state.
-const finished = { hero: 13, es: 11.2, problem: 9, speak: 5, short: 9, learn: 9 };
+const end = w => HOP + w.at(-1).at + 5;
+const finished = { hero: end(talk.dave), how: end(talk.en), es: end(talk.es), problem: 9, learn: 9 };
 
 // ---- One shared phone on desktop, one per chapter on a phone
-const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), seen: false, start: 0 }));
+const chapters = $$('.chapter').map(ch => ({ ch, id: ch.dataset.chapter, el: $('.scene', ch), home: $('.screen', ch), solo: ch.classList.contains('solo'), seen: false, start: 0 }));
 const stage = $('.stage .screen'); let active = null;
-function arrange() { for (const c of chapters) (wide.matches ? stage : c.home).append(c.el); choose(); }
+function arrange() { for (const c of chapters) (wide.matches && !c.solo ? stage : c.home).append(c.el); choose(); }
 function choose() {
   const mid = innerHeight * .55; let best = null, dist = 1e9;
   for (const c of chapters) {
-    const r = c.ch.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < dist) { dist = d; best = c; }
-    if (!wide.matches) { const b = c.home.getBoundingClientRect(), v = b.bottom > 120 && b.top < innerHeight - 120; if (v && !c.seen) c.start = 0; c.seen = v; }
+    const r = c.ch.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < dist && !c.solo) { dist = d; best = c; }
+    if (!wide.matches || c.solo) { const b = c.home.getBoundingClientRect(), v = b.bottom > 120 && b.top < innerHeight - 120; if (v && !c.seen) c.start = 0; c.seen = v; }
   }
-  if (wide.matches) for (const c of chapters) { const on = c === best; if (on && !c.seen) c.start = 0; c.seen = on; }
+  if (wide.matches) for (const c of chapters) if (!c.solo) { const on = c === best; if (on && !c.seen) c.start = 0; c.seen = on; }
   active = best;
-  for (const c of chapters) { c.ch.classList.toggle('on', wide.matches ? c === best : c.seen); c.el.classList.toggle('on', c === best); }
+  for (const c of chapters) { c.ch.classList.toggle('on', c.solo || (wide.matches ? c === best : c.seen)); c.el.classList.toggle('on', c === best); }
 }
 if (chapters.length) { addEventListener('scroll', choose, { passive: true }); addEventListener('resize', () => { choose(); still(); }); wide.onchange = () => { arrange(); still(); }; arrange(); }
 
@@ -218,7 +222,7 @@ function measure() {
     if (e.closest('.phone')) continue;
     const g = document.createRange(); g.selectNodeContents(e); for (const q of g.getClientRects()) if (q.width > 8) add(q, 4);
   }
-  for (const e of $$('main .btn,.ba>div,.post-card,.form,.crop .phone')) { const q = e.getBoundingClientRect(); if (q.width) add(q, 6); }
+  for (const e of $$('main .btn,.pair>div,.post-card,.form,.crop .phone')) { const q = e.getBoundingClientRect(); if (q.width) add(q, 6); }
 }
 new ResizeObserver(measure).observe(document.body); document.fonts?.ready.then(measure);
 function moving(dt) {
@@ -256,7 +260,12 @@ function still() {   // draw everything once: reduced motion, theme changes, res
 }
 still(); requestAnimationFrame(frame);
 
+// ---- A link to an answer opens it
+const open = () => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d?.matches?.('details')) d.open = true; };
+addEventListener('hashchange', open); open();
+
 // ---- Contact: say what it's about, so it's easy to sort
 const form = $('#form');
 if (form && new URLSearchParams(location.search).get('about') === 'launch') form.src = form.src.replace(/entry\.839337160=.*$/, 'entry.839337160=' + encodeURIComponent('Ramblr: tell me when it’s out.'));
 })();
+

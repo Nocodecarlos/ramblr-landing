@@ -45,45 +45,44 @@ const keyboard = es => `<div class="kb"><div class="bar">
 <div class="busy">${es ? 'Recortando…' : 'Shortening…'}</div>
 <div class="hear"><p class="stat"><span data-clock>${es ? 'Español' : 'English'} · 0:00</span><canvas data-wave></canvas></p><div class="live"><span class="x">${I.x}</span><p><span data-live></span></p><span class="ok">${I.check}</span></div></div>
 </div><div class="keys"><div>${k('qwertyuiop')}</div><div>${k('asdfghjkl')}</div><div><i class="w">${I.shift}</i>${k('zxcvbnm')}<i class="w">${I.del}</i></div><div><i class="n">123</i><i class="sp"></i><i class="n">${I.ret}</i></div></div><div class="sys">${I.globe}${I.mic}</div></div>`;
-const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message' }) => `<div class="scene chat" data-scene="${id}" data-s="${s}">${status}
+const chat = (id, { who, bubs, es, s = 'idle', text = '', ph = 'Message', room = 84, cls = '' }) => `<div class="scene chat ${cls}" style="--room:${room}" data-scene="${id}" data-s="${s}">${status}
 <div class="who"><b>${who[0]}</b>${who}</div><div class="thread">${bubs}</div>
 <div class="compose${text ? ' full' : ''}"><i>+</i><div class="input"><span data-field data-ph="${ph}">${text}</span><b class="send">${I.up}</b></div></div>${keyboard(es)}</div>`;
 
-const LONG = 'So um, I was thinking, like, can we maybe move the, uh, the call to Thursday instead? Because Wednesday is kinda packed for me, you know?';
 const SHORT = 'Can we move the call to Thursday? Wednesday is packed for me.';
+// The proof. SAID went through Ramblr's own server on Dec 28, 2026 and GOT is exactly what came back. The counts are counted, not typed.
+const SAID = `Hey Dave, so, um, sorry, this is gonna be long. So I was making coffee this morning and [the floor by the sink was wet again], and at first I thought it was the dog, because, you know, he gets water everywhere, but no, [it’s the pipe, the same one you fixed like two weeks ago]. And I put a bucket under it, and [it was full by lunch], so it’s, like, a lot. Anyway, my parents get here Friday, and I still have to clean the whole house, so I was thinking, [could you maybe come by Thursday]? Oh wait, no, Thursday I’m at work until four, so, uh, [after four]. And [if it needs a new part just get it], that’s fine, just [tell me how much it is first], okay? Okay, sorry, thank you, bye.`;
+const GOT = 'Hey Dave, the pipe under the sink is leaking again, the same one you fixed two weeks ago. The bucket was full by lunch. Could you come by Thursday after 4? If it needs a new part, go ahead and get it, but tell me the cost first. Thanks.';
+const plain = SAID.replace(/[[\]]/g, ''), kept = SAID.replace(/\[/g, '<mark>').replace(/\]/g, '</mark>'), count = t => t.trim().split(/\s+/).length;
+const dave = '<p class="bub">Hey! How’s that pipe holding up?</p>';
 const ask = '<p class="bub">Still good for the call Wednesday?</p>';
 const home = `<div class="scene home" data-scene="learn">${status}<canvas data-corner></canvas><div class="mk">${mark()}</div><div class="cards">
 <div class="hc"><h4>Personal dictionary <span>See all 12</span></h4>Say a name or word once, then fix how it’s spelled. Ramblr gets it right from then on.<div class="say">${I.mic}Say a name or word</div><div class="chips"><span>Canino</span><span>Wednesday</span><span>Mónica</span><span>salmon</span><span>mountain</span></div></div>
 <div class="hc"><h4>History <span>See all 8</span></h4>Can we move the call to Thursday?</div><div class="hc"><h4>Your voice <span>Retrain</span></h4>Trained Dec 22.</div></div>
 <div class="tabs"><b>${I.home}Home</b><span>${I.gear}Settings</span></div></div>`;
 const scenes = {
-  hero: chat('hero', { who: 'Jess', bubs: ask, s: 'done', text: SHORT }),
-  problem: chat('problem', { who: 'Jess', bubs: `${ask}<p class="bub me">${LONG}</p><p class="bub pop">Wait, so which day?</p>` }),
-  speak: chat('speak', { who: 'Jess', bubs: ask }),
-  short: chat('short', { who: 'Jess', bubs: ask, s: 'done', text: SHORT }),
+  hero: chat('hero', { who: 'Dave', bubs: dave, s: 'done', text: GOT, room: 210 }),
+  problem: chat('problem', { who: 'Dave', cls: 'wall', bubs: `<p class="bub me">${plain}</p><p class="bub pop">Sorry, so what day?</p>` }),
+  how: chat('how', { who: 'Jess', bubs: ask, s: 'done', text: SHORT }),
   es: chat('es', { who: 'Leo', bubs: '<p class="bub">¿Quién llama a Mónica?</p>', es: true, s: 'done', text: 'Yo llamo a Mónica el jueves a las 10 por lo del presupuesto.', ph: 'Mensaje' }),
   learn: home,
 };
 const phone = inner => `<div class="phone"><div class="screen">${inner}</div></div>`;
-const chapter = (id, copy, attr = '') => `<section class="chapter" data-chapter="${id}"${attr}><div class="copy">${copy}</div><div class="crop${id === 'learn' ? ' top' : ''}" role="img" aria-label="${ALT[id]}">${phone(scenes[id])}</div></section>`;
+const chapter = (id, copy, attr = '', cls = '') => `<section class="chapter${cls}" data-chapter="${id}"${attr}><div class="copy">${copy}</div><div class="crop${id === 'learn' ? ' top' : ''}" role="img" aria-label="${ALT[id]}">${phone(scenes[id])}</div></section>`;
 const ALT = {
-  hero: 'Ramblr keyboard turning a spoken ramble into a short text message', problem: 'A long dictated message in a chat, and a confused reply',
-  speak: 'Ramblr keyboard listening, with live words and a moving wave', short: 'The short version sitting in the message field, not sent yet',
+  hero: 'Ramblr keyboard turning a long spoken message into a short text', problem: 'A wall of dictated text in a chat, and a confused reply',
+  how: 'Ramblr keyboard: Speak, live words, then the short version in the message field',
   es: 'Ramblr keyboard in Spanish', learn: 'Ramblr home screen with a personal dictionary',
 };
 
-let n = 0; const s = t => `<s style="--n:${n++}">${t}</s>`;
-const struck = `So ${s('um,')} I was thinking, ${s('like,')} can we ${s('maybe')} move the, ${s('uh, the')} call to Thursday ${s('instead')}? ${s('Because')} Wednesday is ${s('kinda')} packed for me${s(', you know')}?`;
-
 const FAQ = [
-  ['When can I get it?', 'Ramblr is in testing now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
-  ['Which apps does it work in?', 'Ramblr is a keyboard, so it works in the apps you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
-  ['Will it understand my accent?', 'That’s why I built it. My accent is strong, and most dictation apps have a hard time with me. With Ramblr you read a few lines out loud, and it keeps the words it got wrong in your own dictionary. It won’t be perfect, but you can teach it a word any time.'],
-  ['Can I mix English and Spanish?', 'One language per message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
-  ['Does it send the message for me?', 'Never. The short version lands in the message field. You read it, change what you want, then you send it.'],
+  ['When can I get it?', 'I’m testing it now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
+  ['What will it cost?', 'I haven’t set a price yet. It’ll be right here as soon as I do.'],
+  ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days.'],
+  ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
+  ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
   ['Could it change what I meant?', 'It’s told to keep names, numbers, dates and addresses the way you said them. It’s still AI, so give it a quick read before you send.'],
   ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and you go back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
-  ['Do I need an account?', 'No. No account, no login, no password.'],
 ];
 const strip = h => h.replace(/<[^>]+>/g, '');
 
@@ -120,23 +119,23 @@ ${btn('Coming soon', up + 'contact.html?about=launch', true)}
 
 page({
   path: 'index.html', title: 'Ramblr: talk the way you talk, send the short version', here: 'home',
-  desc: 'Ramblr is an iPhone keyboard that turns your rambling into a short, clear message, right where you’re typing. English and Spanish. Coming soon.',
+  desc: 'Ramblr is an iPhone keyboard that turns your rambling into the short version, right where you’re typing. English and Spanish. Coming soon.',
   ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', name: 'Ramblr', url: SITE + '/' }, { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) }] },
-  body: `<div class="story"><div>
-${chapter('hero', `<h1>Ramble in. Clarity out<i>.</i></h1><p>Talk the way you talk. Ramblr writes it short and clear, right where you’re typing, in English or Spanish.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}<p class="small">Coming soon to iPhone.</p>`)}
-${chapter('problem', `<h2>You ramble. They get all of it.</h2><p>Dictation usually writes down every “um”, every second thought and every detour. A voice note is worse, because now they’re on the hook to listen.</p>`, ' id="how"')}
-${chapter('speak', `<h2>Tap Speak and just talk.</h2><p>Switch to the Ramblr keyboard in the app you’re already in. Think out loud, change your mind, circle back. You’ll see your words as it hears them.</p>`)}
-${chapter('short', `<h2>Only the point lands.</h2><p>Tap the check and the short version is in your message. You read it, then you send it.</p><div class="ba"><div>${struck}</div>${I.down}<div>${SHORT}</div></div>`)}
-${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It never translates.</p>`)}
-${chapter('learn', `<h2>It learns how you sound.</h2><p>My accent is strong and dictation apps struggle with me. So Ramblr has you read a few lines out loud and remembers the words it got wrong. You can teach it a name any time.</p>`)}
+  body: `${chapter('hero', `<h1>Ramble in. Clarity out<i>.</i></h1><p>Ramblr is an iPhone keyboard that turns your rambling into the short version. In English or Spanish.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}<p class="small">Coming soon. I’m testing it now.</p>`, '', ' solo')}
+<section class="band proof"><h2><span>${count(plain)} words in.</span> <span>${count(GOT)} out.</span></h2><div class="pair"><div><h3>What you say</h3><p>${kept}</p></div><div><h3>What Dave gets</h3><p>${GOT}</p></div></div><p class="small">The short one is Ramblr’s, word for word.</p></section>
+<div class="story"><div>
+${chapter('problem', `<h2>The iPhone’s own mic keeps all of it.</h2><p>It writes down what you said, the way you said it. Then Dave has to dig for the part that’s for him. Send a voice note and he has to listen to the whole thing.</p>`)}
+${chapter('how', `<h2><span>Tap Speak.</span> <span>Say it all.</span> <span>Tap the check.</span></h2><p>The short version lands in your message, in the app you’re already in. You read it, then you send it. Ramblr never sends anything for you.</p>`, ' id="how"')}
+${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So Ramblr has you read a few lines out loud and remembers the words it got wrong. You can teach it a name any time.</p>`)}
+${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It’s one language per message for now, so no mixing mid sentence.</p>`)}
 </div><div aria-hidden="true"><div class="stage">${phone('')}</div></div></div>
 <section class="band facts"><h2>Your voice stays on your phone.</h2><dl>
-<div><dt>No recordings</dt><dd>Your phone turns your voice into text. Ramblr never saves or sends the audio.</dd></div>
-<div><dt>Only text goes out</dt><dd>Your words and your dictionary pass through my server to Claude, Anthropic’s AI, to be shortened. I don’t keep them. Anthropic normally deletes them within 30 days.</dd></div>
-<div><dt>Your history lives with you</dt><dd>It’s stored on your phone, with no account. Delete Ramblr and it’s gone from that phone.</dd></div></dl></section>
-<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
+<div><dt>No recordings</dt><dd>The audio is never saved and never sent. Only the text goes out to be shortened. <a href="#words">Here’s where it goes.</a></dd></div>
+<div><dt>No account</dt><dd>No login, no password, nothing to sign up for.</dd></div>
+<div><dt>Your history is yours</dt><dd>It stays on your phone. Delete Ramblr and it’s gone from there.</dd></div></dl></section>
+<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('Where do') ? ' id="words"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="band"><h2>From the blog</h2><div class="posts">${posts.slice(0, 3).map(p => card(p, '')).join('')}</div></section>
-<section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>Ramblr is in testing now. Leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
+<section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>I’m testing Ramblr now. Leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
 });
 
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf5LnVperTjdmjqNhAAQSdM580TCB5fWtUuZcGuzjEDptcvPg/viewform?embedded=true&amp;entry.839337160=';
