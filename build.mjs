@@ -85,16 +85,18 @@ const ALT = {
 };
 
 const FAQ = [
-  ['How does it work?', 'Tap Speak on the keyboard, say it all, and tap the check. The short version lands in your message, in the app you’re already in. You read it, then you hit send. Ramblr never sends anything for you.'],
+  ['How does it work?', 'Tap Speak on the keyboard, say it all, and tap the check. The short version lands in your message, in the app you’re already in. You read it, then you hit send. On the Mac you press a shortcut to talk and again to finish, and Ramblr only sends if you end with the word “Enter”.'],
   ['Why does Ramblr open when I tap Speak?', 'iPhones don’t let keyboards use the microphone, so the Ramblr app has to listen for it. The first time, it opens for a moment and shows you how to swipe back to your message. After that the mic stays ready for a while, 30 minutes unless you change it.'],
-  ['When can I get it?', 'I’m testing it now, on iPhone with iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
+  ['When can I get it?', 'The Mac app is <a href="#mac">ready to download</a>. The iPhone one is coming soon, for iOS 26 or later. <a href="contact.html?about=launch">Leave me your email</a> and I’ll write you when it’s out.'],
+  ['How do I set it up on my Mac?', 'You need macOS 26 or later and a Mac with Apple silicon (M1 or newer). Open the file you downloaded, drag Ramblr to Applications and open it. It asks for two things: the microphone, to hear you, and Accessibility, so it can put the text where your cursor is. After that it lives in your menu bar.'],
   ['What will it cost?', 'I haven’t set a price yet. It’ll be right here as soon as I do.'],
-  ['Where do my words go?', 'Your phone turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days. <a href="privacy.html">The privacy policy</a> has the details.'],
+  ['Where do my words go?', 'Your phone or your Mac turns your voice into text, and only the text leaves. It goes through my server to Claude, Anthropic’s AI, along with your dictionary so names come out right. I don’t keep any of it. Anthropic normally deletes it within 30 days. <a href="privacy.html">The privacy policy</a> has the details.'],
   ['Does it train on my voice?', 'Not the way it sounds. The speech engine is Apple’s, and I can’t change how it hears you. What Ramblr builds is a list of your words: the ones it missed when you read out loud, some tricky ones I picked, and the ones you teach it. When you teach it a word out loud, it also keeps what it heard. Then it uses that list on every message, to listen for your words and to fix the ones that still come out wrong.</p><p>You can check it yourself. Say a message with a name it gets wrong. Teach it that name, then say the same message again. It won’t catch everything, but that’s an easy way to see how much it helps you.'],
-  ['Can I mix English and Spanish?', 'Not in the same message for now. You switch with a tap on the keyboard, and Ramblr writes back in the language you spoke. It never translates.'],
-  ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them.'],
+  ['Can I mix English and Spanish?', 'On the Mac, yes. Each language has its own shortcut, so press the other one when you switch, even mid message. On the iPhone it’s one language per message for now. Ramblr writes back in the language you spoke. It never translates.'],
+  ['Which apps does it work in?', 'The ones you already type in, like Messages and WhatsApp. iPhones don’t allow other keyboards in password fields, and some apps block them. On the Mac, if Ramblr can’t tell where your cursor is, it leaves the text copied so you can paste it.'],
   ['Could it change what I meant?', 'It’s told to keep names, numbers, dates and addresses the way you said them. It’s still AI, so give it a quick read before you send.'],
 ];
+const MAC = 'https://github.com/Nocodecarlos/ramblr-landing/releases/latest/download/Ramblr.dmg';   // the newest release's file
 const strip = h => h.replace(/<\/p><p>/g, ' ').replace(/<[^>]+>/g, '');
 
 // ---------- Pages
@@ -130,9 +132,9 @@ ${btn('Coming soon', up + 'contact.html?about=launch', true)}
 
 page({
   path: 'index.html', title: 'Ramblr: talk the way you talk, send the short version', here: 'home',
-  desc: 'Ramblr is an iPhone keyboard that turns your rambling into the short version, right where you’re typing. English and Spanish. Coming soon.',
+  desc: 'Ramblr turns your rambling into the short version, right where you’re typing. English and Spanish. Download it for Mac. Coming soon to iPhone.',
   ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', name: 'Ramblr', url: SITE + '/' }, { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) }] },
-  body: `${chapter('hero', `<h1>Ramble in. Clarity out<i>.</i></h1><p>Ramblr is an iPhone keyboard that turns your rambling into the short version. In English or Spanish.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}<p class="small">Coming soon. I’m testing it now.</p>`, '', ' solo')}
+  body: `${chapter('hero', `<h1>Ramble in. Clarity out<i>.</i></h1><p>Ramblr is an iPhone keyboard that turns your rambling into the short version. In English or Spanish.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}<p class="small">Coming soon to iPhone. <a href="#mac">Get it for Mac now.</a></p>`, '', ' solo')}
 <section class="band proof"><h2><span>${count(plain)} words in.</span> <span>${count(GOT)} out.</span></h2><div class="pair"><div><h3>What you say</h3><p>${kept}</p></div><div><h3>What Dave gets</h3><p>${GOT}</p></div></div><p class="small">The short one is Ramblr’s, word for word.</p></section>
 <div class="story"><div>
 ${chapter('problem', `<h2>iPhone dictation writes it ALL down, rambling included.</h2><p>Then Dave has to dig for the part that’s for him.</p>`)}
@@ -140,13 +142,14 @@ ${chapter('how', `<h2>Ramblr leaves the rambling out.</h2><p>Same message. This 
 ${chapter('learn', `<h2>Dictation didn’t get me, so I built this.</h2><p>My accent is strong, and most dictation apps have a hard time with it. So you read Ramblr a few lines, and the words it misses go in your own dictionary. When a name comes out wrong, say it, fix the spelling, and Ramblr keeps both.</p><p><a href="#accent">Does it train on my voice?</a></p>`)}
 ${chapter('es', `<h2>Y en español también.</h2><p>Tap ES and the whole keyboard switches with you. Speak Spanish, get Spanish. It’s one language per message for now, so no mixing mid sentence.</p>`)}
 </div><div aria-hidden="true"><div class="stage">${phone('')}</div></div></div>
-<section class="band facts"><h2>Your voice stays on your phone.</h2><dl>
+<section class="band mac" id="mac"><div><h2>On your Mac too.</h2><p>Press the keys, ramble, press them again. The short version lands where your cursor is. End with “Enter” and it sends it for you.</p>${btn('Download for Mac', MAC)}<p class="small">Free for now. macOS 26 or later, Apple silicon. <a href="#mac-setup">How to set it up</a></p></div><ul class="keys">${[['X', 'English'], ['Z', 'Español']].map(([c, n]) => `<li><span><kbd>control</kbd><kbd>option</kbd><kbd>${c}</kbd></span>${n}</li>`).join('')}</ul></section>
+<section class="band facts"><h2>Your voice stays on your device.</h2><dl>
 <div><dt>${icon('tape')}No recordings</dt><dd>The audio is never saved and never sent. Only the text goes out to be shortened. <a href="#words">Here’s where it goes.</a></dd></div>
 <div><dt>${icon('tag')}No account</dt><dd>No login, no password, nothing to sign up for.</dd></div>
-<div><dt>${icon('diary')}Your history is yours</dt><dd>It stays on your phone. Delete Ramblr and it’s gone from there.</dd></div></dl></section>
-<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('How does') ? ' id="how"' : q.startsWith('Where do') ? ' id="words"' : q.startsWith('Does it train') ? ' id="accent"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
+<div><dt>${icon('diary')}Your history is yours</dt><dd>It stays on your phone or your Mac, and you can clear it any time.</dd></div></dl></section>
+<section class="band faq" id="faq"><h2>Good questions.</h2><div>${FAQ.map(([q, a]) => `<details${q.startsWith('How does') ? ' id="how"' : q.startsWith('Where do') ? ' id="words"' : q.startsWith('How do I set') ? ' id="mac-setup"' : q.startsWith('Does it train') ? ' id="accent"' : ''}><summary>${q}${I.plus}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="band"><h2>From the blog</h2><div class="posts">${posts.slice(0, 3).map(p => card(p, '')).join('')}</div></section>
-<section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>I’m testing Ramblr now. Leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
+<section class="end">${mark('write')}<h2>Say less by saying it all.</h2><p>The Mac app is ready. For the iPhone, leave your email and I’ll write you when it’s on the App Store.</p>${btn('Tell me when it’s out', 'contact.html?about=launch')}</section>`,
 });
 
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf5LnVperTjdmjqNhAAQSdM580TCB5fWtUuZcGuzjEDptcvPg/viewform?embedded=true&amp;entry.839337160=';
@@ -156,21 +159,22 @@ page({
 });
 // Every line was checked against the app and the server. If what leaves the phone changes, this and the app's privacy screen change too.
 page({
-  path: 'privacy.html', title: 'Privacy policy | Ramblr', here: 'privacy', desc: 'What Ramblr sends, what stays on your phone, who handles your text, and how to delete it.',
-  body: `<article class="page article"><h1>Privacy policy</h1><time datetime="2026-12-29">Last updated December 29, 2026</time>
-<p>Your voice stays on your phone. The text of what you say goes to an AI to be shortened, only after you agree. I don’t keep it. There are no accounts, no ads and no tracking, and I don’t sell anything about you.</p>
-<p>Ramblr is made by one person. When this page says “I”, that’s me. It covers the Ramblr app, its keyboard and this website.</p>
-<h2>What stays on your phone</h2>
-<ul><li><strong>Your voice.</strong> Your phone turns it into text using Apple’s speech recognition, on the phone. Ramblr never saves or sends the audio, and that includes voice training.</li>
+  path: 'privacy.html', title: 'Privacy policy | Ramblr', here: 'privacy', desc: 'What Ramblr sends, what stays on your device, who handles your text, and how to delete it.',
+  body: `<article class="page article"><h1>Privacy policy</h1><time datetime="2026-12-30">Last updated December 30, 2026</time>
+<p>Your voice stays on your device. The text of what you say goes to an AI to be shortened, only after you agree. I don’t keep it. There are no accounts, no ads and no tracking, and I don’t sell anything about you.</p>
+<p>Ramblr is made by one person. When this page says “I”, that’s me. It covers Ramblr for iPhone and its keyboard, Ramblr for Mac, and this website.</p>
+<h2>What stays on your device</h2>
+<ul><li><strong>Your voice.</strong> Your phone or Mac turns it into text using Apple’s speech recognition, right there on the device. Ramblr never saves or sends the audio, and that includes voice training.</li>
 <li><strong>Your history.</strong> What you said and the short version, up to 500 messages.</li>
 <li><strong>Your settings,</strong> an estimate of what the AI costs, and a troubleshooting log that doesn’t include your words.</li>
-<li><strong>What you type.</strong> The keyboard doesn’t save or send the letters you type.</li></ul>
-<p>If you back up your phone, the backup can include your Ramblr history and dictionary.</p>
-<h2>What leaves your phone</h2>
+<li><strong>What you type.</strong> The keyboard doesn’t save or send the letters you type.</li>
+<li><strong>Your Mac’s clipboard.</strong> Ramblr pastes your message through it, then puts back what you had copied. If it can’t tell where your cursor is, your message stays there until you copy something else.</li></ul>
+<p>Your iPhone and your Mac each keep their own. Nothing syncs between them. If you back up your device, the backup can include your Ramblr history and dictionary.</p>
+<h2>What leaves your device</h2>
 <p>When you finish a message, Ramblr sends this to its server:</p>
 <ul><li><strong>The text of what you said.</strong> Whatever you say is in there, including names, numbers and anything about other people.</li>
 <li><strong>Your personal dictionary,</strong> so names come out right. That’s the words, how Ramblr heard them, and any note you added, like “my manager at work”.</li>
-<li><strong>A random ID</strong> that Ramblr makes up for your phone. It has no name, email or phone number attached.</li></ul>
+<li><strong>A random ID</strong> that Ramblr makes up for each device. It has no name, email or phone number attached.</li></ul>
 <p>Like any app that uses the internet, your IP address is part of the connection. Ramblr’s server doesn’t save it.</p>
 <p>Ramblr uses the text and dictionary for one thing: writing the short version and sending it back to you.</p>
 <h2>Who handles it</h2>
@@ -178,20 +182,21 @@ page({
 <li><strong>Cloudflare</strong> runs Ramblr’s server, so your text passes through it. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy.</a></li></ul>
 <p>I only use companies that commit to protecting your data at least as well as this page describes. They may handle it outside your country, including in the United States.</p>
 <h2>What I keep</h2>
-<p>The random ID and how many messages it shortened each day. I use it to limit how much one phone can use, so the server keeps working for everyone. I don’t save your text or your dictionary, and I don’t log them.</p>
+<p>The random ID and how many messages it shortened each day. I use it to limit how much one device can use, so the server keeps working for everyone. I don’t save your text or your dictionary, and I don’t log them.</p>
 <p>Those counts have no set end date for now. You can ask me to delete yours.</p>
 <h2>Permissions</h2>
 <ul><li><strong>Microphone.</strong> Ramblr listens after you tap Speak. After a message from the keyboard the mic stays ready but muted, 30 minutes unless you change it, so the next one starts faster. You can turn that off in Settings.</li>
 <li><strong>Allow Full Access.</strong> iPhones don’t let keyboards use the microphone, so the keyboard needs this to ask the Ramblr app to listen and to get the short version back. You can type without it.</li>
-<li><strong>Calls.</strong> Ramblr can tell that a call is using the microphone, so it can let you know. It doesn’t see who it’s with.</li></ul>
+<li><strong>Calls.</strong> Ramblr can tell that a call is using the microphone, so it can let you know. It doesn’t see who it’s with.</li>
+<li><strong>On the Mac.</strong> Ramblr listens after you press its shortcut and stops when you finish. If you allow Accessibility, it checks whether your cursor is in a text field, pastes the short version there, and presses Return if you end with “Enter”. It doesn’t read what’s on your screen or what you type.</li></ul>
 <h2>Your choices</h2>
-<ul><li><strong>Stop sending text.</strong> In Ramblr, go to Settings, Privacy, and turn off “Shorten my text with Claude”. Nothing goes out unless you agree again.</li>
-<li><strong>Delete what’s on your phone.</strong> Clear your history in Settings, remove words from your dictionary, or delete the app.</li>
-<li><strong>Delete your message counts.</strong> Copy your Ramblr ID from Settings, Privacy, and <a href="contact.html">send it to me</a>. Without it I can’t tell which counts are yours.</li>
+<ul><li><strong>Stop sending text.</strong> In Ramblr’s settings, turn off “Shorten my text with Claude”. It’s under Privacy on the iPhone and General on the Mac. Nothing goes out unless you agree again.</li>
+<li><strong>Delete what’s on your device.</strong> Clear your history in Settings or remove words from your dictionary. On the iPhone, deleting the app deletes it all. On the Mac, clear them first, because deleting the app leaves its settings behind.</li>
+<li><strong>Delete your message counts.</strong> Copy your Ramblr ID from Settings and <a href="contact.html">send it to me</a>. Without it I can’t tell which counts are yours.</li>
 <li><strong>Ask me anything else.</strong> Depending on where you live, you may have the right to see, correct or delete your data. The same form works for that.</li></ul>
 <p>I can’t get back or delete text that Anthropic already has, since nothing I keep connects it to you. It goes away on the schedule above.</p>
 <h2>This website</h2>
-<p>There’s no analytics here. GitHub hosts the site and may log your IP address for security. The contact form is a Google Form, so Google handles what you write there and I receive it. I use it to answer you, and I’ll delete it if you ask. If you switch between light and dark, your browser remembers that on your device.</p>
+<p>There’s no analytics here. GitHub hosts the site and the Mac download. It may log your IP address for security, and it shows me how many times the file was downloaded, not who did it. The contact form is a Google Form, so Google handles what you write there and I receive it. I use it to answer you, and I’ll delete it if you ask. If you switch between light and dark, your browser remembers that on your device.</p>
 <h2>What Apple shares</h2>
 <p>If you chose to share analytics with app developers in your iPhone’s settings, Apple may send me crash reports and usage numbers. I don’t get your name with them.</p>
 <h2>Children</h2>
